@@ -234,6 +234,14 @@ class MainActivity : Activity() {
         @JavascriptInterface fun testNotif() = runOnUiThread {
             sendBroadcast(Intent(this@MainActivity, AlarmReceiver::class.java).putExtra("kind", "before").putExtra("idx", 2))
         }
+        /** Test réel : l'heure de prière est simulée dans 10 s (adhan + notification + écran verrouillé), selon le mode du téléphone. */
+        @JavascriptInterface fun testPrayer(sec: Int) = runOnUiThread {
+            val am = getSystemService(AlarmManager::class.java)
+            val pi = android.app.PendingIntent.getBroadcast(this@MainActivity, 990, Intent(this@MainActivity, AlarmReceiver::class.java).putExtra("kind", "adhan").putExtra("idx", 2),
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+            val t = System.currentTimeMillis() + sec.coerceIn(5, 120) * 1000L
+            runCatching { if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi) else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi) }
+        }
         @JavascriptInterface fun setAdhan(on: Boolean) = Store.setAdhan(this@MainActivity, on)
         @JavascriptInterface fun isAndroid() = true
         @JavascriptInterface fun playAyah(rec: String, s: Int, a: Int) = runOnUiThread {
