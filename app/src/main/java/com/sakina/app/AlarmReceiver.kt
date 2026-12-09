@@ -32,7 +32,7 @@ class AlarmReceiver : BroadcastReceiver() {
             val aa = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build()
             nm.createNotificationChannel(NotificationChannel("doux", "Rappels (son doux)", NotificationManager.IMPORTANCE_HIGH).apply { setSound(soft, aa); vibrationPattern = longArrayOf(0, 120); enableVibration(true) })
             nm.createNotificationChannel(NotificationChannel("adhan", "Adhan", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) })
-            runCatching { nm.deleteNotificationChannel("doux") }
+            runCatching { nm.deleteNotificationChannel("rappels") }
         }
         val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).putExtra("hash", hash),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
