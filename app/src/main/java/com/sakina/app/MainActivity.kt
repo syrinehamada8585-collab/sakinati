@@ -184,6 +184,7 @@ class MainActivity : Activity() {
             }
         }.getOrDefault("")
         @JavascriptInterface fun speakLang(t: String, lang: String) = runOnUiThread {
+            stopPreview(); QuranAudio.stop()
             val loc = when (lang) { "fr" -> java.util.Locale.FRENCH; "en" -> java.util.Locale.ENGLISH; else -> java.util.Locale("ar") }
             val go = { val e = tts; if (e != null) { if (e.isSpeaking) e.stop() else { e.language = loc; e.setSpeechRate(0.9f)
                 e.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() { override fun onStart(id: String?) {}
@@ -193,6 +194,7 @@ class MainActivity : Activity() {
             if (tts == null) tts = android.speech.tts.TextToSpeech(this@MainActivity) { st -> ttsOk = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsOk) go() } else if (ttsOk) go()
         }
         @JavascriptInterface fun speak(t: String) = runOnUiThread {
+            stopPreview(); QuranAudio.stop()
             if (tts == null) tts = android.speech.tts.TextToSpeech(this@MainActivity) { st -> ttsOk = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsOk) speakNow(t) }
             else if (ttsOk) speakNow(t)
         }
@@ -236,7 +238,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun getStyle(): String = Store.style(this@MainActivity)
         /** Aperçu d'un son : un seul à la fois (le précédent s'arrête). L'arrêt d'un son en cours passe par stopPreviewSound. */
         @JavascriptInterface fun previewSound(name: String) = runOnUiThread {
-            stopPreview()
+            stopPreview(); QuranAudio.stop(); runCatching { tts?.stop() }; web.evaluateJavascript("window.onExtStop&&onExtStop()", null)
             prevName = name
             if (name == "reveil") { AdhanService.startSound(this@MainActivity, "Aperçu", "reveil"); return@runOnUiThread }
             val done: (android.media.MediaPlayer) -> Unit = { mp -> runCatching { mp.release() }; if (prevMp === mp) { prevMp = null; prevName = null }; web.evaluateJavascript("window.onPrevEnd&&onPrevEnd()", null) }
@@ -246,6 +248,18 @@ class MainActivity : Activity() {
             if (res != 0) runCatching { prevMp = android.media.MediaPlayer.create(this@MainActivity, res)?.apply { setOnCompletionListener { done(it) }; start() } }
         }
         @JavascriptInterface fun stopPreviewSound() = runOnUiThread { stopPreview() }
+        /** Sauvegarde automatique quotidienne : un seul fichier dans Téléchargements, remplacé chaque jour. */
+        @JavascriptInterface fun autoBackup(json: String): Boolean {
+            if (json.length > 5_000_000 || Build.VERSION.SDK_INT < 29) return false
+            return runCatching {
+                val name = "Sakinati-sauvegarde-auto.json"
+                var uri: Uri? = null
+                contentResolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Downloads._ID), MediaStore.Downloads.DISPLAY_NAME + "=?", arrayOf(name), null)?.use { c ->
+                    if (c.moveToFirst()) uri = android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0)) }
+                val u = uri ?: contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, name); put(MediaStore.Downloads.MIME_TYPE, "application/json") })!!
+                contentResolver.openOutputStream(u, "wt")?.use { it.write(json.toByteArray()) } != null
+            }.getOrDefault(false)
+        }
         @JavascriptInterface fun testNotif() = runOnUiThread {
             sendBroadcast(Intent(this@MainActivity, AlarmReceiver::class.java).putExtra("kind", "before").putExtra("idx", 2))
         }
@@ -260,6 +274,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setAdhan(on: Boolean) = Store.setAdhan(this@MainActivity, on)
         @JavascriptInterface fun isAndroid() = true
         @JavascriptInterface fun playAyah(rec: String, s: Int, a: Int) = runOnUiThread {
+            if (prevName != null) web.evaluateJavascript("window.onPrevEnd&&onPrevEnd()", null)
+            stopPreview(); runCatching { tts?.stop() }
             QuranAudio.play(this@MainActivity, rec, s, a) { ok -> web.evaluateJavascript("window.onAyahEnd&&window.onAyahEnd($ok)", null) }
         }
         @JavascriptInterface fun stopAudio() = runOnUiThread { QuranAudio.stop() }
