@@ -38,6 +38,7 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("hash")?.takeIf { it.isNotEmpty() }?.let { web.loadUrl("file:///android_asset/index.html$it") } }
     override fun onResume() { super.onResume(); Scheduler.scheduleNext(this) }
+    override fun onDestroy() { QuranAudio.stop(); super.onDestroy() }
     @Deprecated("") override fun onBackPressed() { if (web.canGoBack()) web.goBack() else super.onBackPressed() }
 
     private fun askPermissions() {
@@ -68,6 +69,13 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun setAdhan(on: Boolean) = Store.setAdhan(this@MainActivity, on)
         @JavascriptInterface fun isAndroid() = true
+        @JavascriptInterface fun playAyah(rec: String, s: Int, a: Int) = runOnUiThread {
+            QuranAudio.play(this@MainActivity, rec, s, a) { ok -> web.evaluateJavascript("window.onAyahEnd&&window.onAyahEnd($ok)", null) }
+        }
+        @JavascriptInterface fun stopAudio() = runOnUiThread { QuranAudio.stop() }
+        @JavascriptInterface fun downloadSurah(rec: String, s: Int, n: Int) = runOnUiThread {
+            QuranAudio.downloadSurah(this@MainActivity, rec, s, n) { k -> web.evaluateJavascript("window.onDlProgress&&window.onDlProgress($s,$k,$n)", null) }
+        }
         @JavascriptInterface fun place(): String {
             val p = Store.refreshLocation(this@MainActivity)
             return org.json.JSONObject().put("lat", p.lat).put("lng", p.lng).put("cc", p.country ?: "").put("city", p.city).toString()
