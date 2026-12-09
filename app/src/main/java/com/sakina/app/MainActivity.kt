@@ -10,13 +10,18 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.content.ContentValues
+import android.provider.MediaStore
 import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 
 /** Affiche Sakina (le même contenu que l'application web, hors ligne) et met en place l'adhan et les rappels. */
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private var fileCb: ValueCallback<Array<Uri>>? = null
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -28,6 +33,13 @@ class MainActivity : Activity() {
             override fun shouldOverrideUrlLoading(v: WebView, u: String): Boolean {
                 if (u.startsWith("http")) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))); return true }
                 return false
+            }
+        }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
+                fileCb?.onReceiveValue(null); fileCb = cb
+                val i = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                return try { startActivityForResult(Intent.createChooser(i, "Sakinati"), 5); true } catch (e: Exception) { fileCb = null; false }
             }
         }
         web.addJavascriptInterface(Bridge(), "SakinaAndroid")
@@ -78,6 +90,7 @@ class MainActivity : Activity() {
 
     /** Choisir le son de l'adhan (un fichier adhan téléchargé ou une sonnerie du téléphone). */
     @Deprecated("") override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        if (req == 5) { val u = data?.data; fileCb?.onReceiveValue(if (res == RESULT_OK && u != null) arrayOf(u) else null); fileCb = null; return }
         if (req >= 7 && res == RESULT_OK) {
             val u: Uri? = data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
             if (req == 7) Store.setAdhanUri(this, u?.toString()) else Store.setAdhanUriFor(this, req - 10, u?.toString())
@@ -85,6 +98,25 @@ class MainActivity : Activity() {
     }
 
     inner class Bridge {
+        /** Enregistre la sauvegarde dans Téléchargements puis propose de l'envoyer (Drive, WhatsApp, e-mail…). */
+        @JavascriptInterface fun saveBackup(name: String, json: String): String {
+            if (json.length > 5_000_000) return ""
+            val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(60)
+            return try {
+                val uri: Uri
+                if (Build.VERSION.SDK_INT >= 29) {
+                    val cv = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, safe); put(MediaStore.Downloads.MIME_TYPE, "application/json") }
+                    uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv) ?: return ""
+                    contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
+                } else {
+                    val f = java.io.File(getExternalFilesDir(null), safe); f.writeText(json); uri = Uri.fromFile(f)
+                }
+                runOnUiThread {
+                    try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Sakinati")) } catch (e: Exception) {}
+                }
+                if (Build.VERSION.SDK_INT >= 29) "Téléchargements/$safe" else safe
+            } catch (e: Exception) { "" }
+        }
         @JavascriptInterface fun chooseAdhan() = runOnUiThread {
             startActivityForResult(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
