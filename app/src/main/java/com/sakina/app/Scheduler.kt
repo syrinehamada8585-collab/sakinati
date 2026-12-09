@@ -21,16 +21,16 @@ object Scheduler {
             val t = PrayerTimes.compute(day, pl.lat, pl.lng, m, Store.asr(c))
             for (i in listOf(0, 2, 3, 4, 5)) {
                 val ms = PrayerTimes.toMillis(day, t[i])
-                list += Ev(ms - 15 * 60000, "before", i); list += Ev(ms, "adhan", i)
+                if (!Store.on(c, "haid", false)) list += Ev(ms - 15 * 60000, "before", i); list += Ev(ms, "adhan", i)
             }
             list += Ev(PrayerTimes.toMillis(day, t[0] + 0.5), "adhkarM", 0)   // 30 min après le Fajr
             list += Ev(PrayerTimes.toMillis(day, t[3] + 0.25), "adhkarE", 0)  // 15 min après le Asr
             list += Ev(PrayerTimes.toMillis(day, 20.0), "quran", 0)
-            val dow = day.get(Calendar.DAY_OF_WEEK)
-            // Rattrapage : dimanche et mercredi soir ; tous les soirs si le temps avant Ramadan devient court.
-            val left = Store.qadaLeft(c); val rd = Store.ramadanDays(c)
-            val urgent = left > 0 && rd in 0..400 && rd / 7 <= left + 1
-            if (left > 0 && (urgent || dow == Calendar.SUNDAY || dow == Calendar.WEDNESDAY)) list += Ev(PrayerTimes.toMillis(day, 20.25), "qada", day.get(Calendar.DAY_OF_YEAR))
+            // Rattrapage : un rappel chaque soir tant qu'il reste des jours (pas pendant les jours d'excuse).
+            val haid = Store.on(c, "haid", false)
+            if (Store.qadaLeft(c) > 0 && !haid) list += Ev(PrayerTimes.toMillis(day, 20.25), "qada", day.get(Calendar.DAY_OF_YEAR))
+            // Prières à rattraper : 45 min après le Isha, chaque jour.
+            if (Store.qadaPray(c) > 0 && !haid) list += Ev(PrayerTimes.toMillis(day, t[5] + 0.75), "qadaP", day.get(Calendar.DAY_OF_YEAR))
             if (Store.on(c, "eau", true)) for (hh in listOf(9.0, 11.0, 13.5, 15.5, 17.5, 19.5)) list += Ev(PrayerTimes.toMillis(day, hh), "eau", (hh * 2).toInt() + day.get(Calendar.DAY_OF_YEAR))
             if (Store.on(c, "tasbih", true)) list += Ev(PrayerTimes.toMillis(day, 16.5), "tasbih", day.get(Calendar.DAY_OF_YEAR))
             list += Ev(PrayerTimes.toMillis(day, 10.0), "dua", day.get(Calendar.DAY_OF_YEAR) * 2)

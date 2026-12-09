@@ -142,7 +142,7 @@ class MainActivity : Activity() {
                 out.put(org.json.JSONObject().put("t", o.getLong("t")).put("title", o.getString("title").take(80)).put("body", o.getString("body").take(160))) } }
             Store.setOccasions(this@MainActivity, out.toString()); Scheduler.scheduleNext(this@MainActivity)
         }
-        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice") { Store.setOn(this@MainActivity, k, v); Scheduler.scheduleNext(this@MainActivity) } }
+        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid") { Store.setOn(this@MainActivity, k, v); Scheduler.scheduleNext(this@MainActivity) } }
         @JavascriptInterface fun getOn(k: String): Boolean = Store.on(this@MainActivity, k, true)
         @JavascriptInterface fun setRamadanStart(t: Double) { Store.setRamadanStart(this@MainActivity, t.toLong()) }
         @JavascriptInterface fun setLang(l: String) = Store.setLang(this@MainActivity, l)
@@ -152,6 +152,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setSpeed(v: Float) { QuranAudio.speed = v.coerceIn(0.5f, 1.5f) }
         @JavascriptInterface fun setClipRec(r: String) { if (r.matches(Regex("[A-Za-z0-9_.-]{3,60}"))) { Store.setClipRec(this@MainActivity, r); QuranAudio.prefetchClips(this@MainActivity) } }
         @JavascriptInterface fun getClipRec(): String = Store.clipRec(this@MainActivity)
+        @JavascriptInterface fun setQadaPray(n: Int) { val ch = Store.qadaPray(this@MainActivity) != n; Store.setQadaPray(this@MainActivity, n); if (ch) Scheduler.scheduleNext(this@MainActivity) }
+        @JavascriptInterface fun takeQadaDone(): String = Store.takeDone(this@MainActivity)
         @JavascriptInterface fun setQadaLeft(n: Int) { val ch = Store.qadaLeft(this@MainActivity) != n; Store.setQadaLeft(this@MainActivity, n); if (ch) Scheduler.scheduleNext(this@MainActivity) }
         @JavascriptInterface fun stopSpeak() = runOnUiThread { runCatching { tts?.stop() } }
         /** Livres PDF : copiés dans l'espace privé de l'app, affichés page par page (PdfRenderer, sans Internet). */

@@ -52,7 +52,7 @@ class AdhanService : Service() {
             val snd = i?.getStringExtra("snd")
             val sndUri: Uri? = snd?.let { resolveSound(this, it) }
             val fp = i?.getStringExtra("file")?.let { java.io.File(it) }?.takeIf { it.canonicalPath.startsWith(filesDir.canonicalPath) && it.exists() }
-            val uri: Uri = if (sndUri != null) sndUri else if (fp != null) Uri.fromFile(fp) else (if (k >= 0) Store.adhanUriFor(this, k) else Store.adhanUri(this))?.let { Uri.parse(it) } ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            val uri: Uri = if (sndUri != null) sndUri else if (fp != null) Uri.fromFile(fp) else (if (k >= 0) Store.adhanUriFor(this, k) else Store.adhanUri(this))?.let { Uri.parse(it) } ?: resolveSound(this, "adhan_said") ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             mp = MediaPlayer().apply {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(if ((fp != null || sndUri != null) && !Store.alarmMode(this@AdhanService)) AudioAttributes.USAGE_NOTIFICATION else AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 setDataSource(this@AdhanService, uri); setOnCompletionListener { if (sayText != null) speak() else stopAll() }; prepare(); start()
