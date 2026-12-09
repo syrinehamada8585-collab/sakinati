@@ -1,0 +1,18 @@
+name: Fetch tafsir (Tanzil)
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p data/tafsir
+          for t in ar.muyassar ar.jalalayn fr.hamidullah en.sahih tr.diyanet id.indonesian ur.jalandhry; do
+            curl -fsSL "https://tanzil.net/trans/?transID=$t&type=txt-2" -o data/tafsir/$t.txt || echo "échec $t"
+            wc -l data/tafsir/$t.txt; head -c 200 data/tafsir/$t.txt; echo
+          done
+      - run: |
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add data && git commit -m "Tafsir et traductions (Tanzil)" && git push
