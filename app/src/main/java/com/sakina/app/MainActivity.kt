@@ -146,6 +146,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun getOn(k: String): Boolean = Store.on(this@MainActivity, k, true)
         @JavascriptInterface fun setRamadanStart(t: Double) { Store.setRamadanStart(this@MainActivity, t.toLong()) }
         @JavascriptInterface fun setLang(l: String) = Store.setLang(this@MainActivity, l)
+        @JavascriptInterface fun refreshLocation() { runOnUiThread { freshLocation() } }
         @JavascriptInterface fun setAlarmMode(v: Boolean) = Store.setAlarmMode(this@MainActivity, v)
         @JavascriptInterface fun getAlarmMode(): Boolean = Store.alarmMode(this@MainActivity)
         @JavascriptInterface fun setSpeed(v: Float) { QuranAudio.speed = v.coerceIn(0.5f, 1.5f) }
