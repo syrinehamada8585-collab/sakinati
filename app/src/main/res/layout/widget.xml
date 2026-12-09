@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:padding="16dp" android:background="@drawable/widget_bg">
+    <TextView android:id="@+id/label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CCF3EFE2" android:textSize="13sp" android:text="Prochaine prière"/>
+    <TextView android:id="@+id/next" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#F3EFE2" android:textSize="26sp" android:textStyle="bold" android:text="—"/>
+    <TextView android:id="@+id/time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#E9C46A" android:textSize="20sp" android:text=""/>
+    <TextView android:id="@+id/verse" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="#F3EFE2" android:textSize="15sp" android:gravity="end" android:maxLines="2" android:ellipsize="end" android:text=""/>
+</LinearLayout>

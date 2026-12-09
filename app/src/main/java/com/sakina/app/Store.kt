@@ -1,0 +1,43 @@
+package com.sakina.app
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.location.Geocoder
+import android.location.LocationManager
+import java.util.Locale
+
+/** Position + réglages. La position GPS est relue à chaque alarme : en voyage tout se met à jour seul. */
+object Store {
+    private fun sp(c: Context) = c.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+    val NAMES_FR = arrayOf("Fajr", "Lever du soleil", "Dhuhr", "Asr", "Maghrib", "Isha")
+    val NAMES_AR = arrayOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء")
+
+    data class Place(val lat: Double, val lng: Double, val country: String?, val city: String)
+
+    @SuppressLint("MissingPermission")
+    fun refreshLocation(c: Context): Place {
+        val p = sp(c)
+        try {
+            val lm = c.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val loc = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+                .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+            if (loc != null) {
+                var cc: String? = p.getString("cc", null); var city = p.getString("city", "") ?: ""
+                runCatching {
+                    @Suppress("DEPRECATION")
+                    val a = Geocoder(c, Locale.getDefault()).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()
+                    if (a != null) { cc = a.countryCode; city = a.locality ?: a.subAdminArea ?: a.adminArea ?: city }
+                }
+                p.edit().putFloat("lat", loc.latitude.toFloat()).putFloat("lng", loc.longitude.toFloat())
+                    .putString("cc", cc).putString("city", city).apply()
+            }
+        } catch (_: Exception) { }
+        return Place(p.getFloat("lat", 36.8065f).toDouble(), p.getFloat("lng", 10.1815f).toDouble(), p.getString("cc", "TN"), p.getString("city", "Tunis") ?: "Tunis")
+    }
+    fun place(c: Context) = sp(c).let { Place(it.getFloat("lat", 36.8065f).toDouble(), it.getFloat("lng", 10.1815f).toDouble(), it.getString("cc", "TN"), it.getString("city", "Tunis") ?: "Tunis") }
+    fun asr(c: Context) = sp(c).getInt("asr", 1)
+    fun adhanOn(c: Context) = sp(c).getBoolean("adhan", true)
+    fun setAdhan(c: Context, on: Boolean) = sp(c).edit().putBoolean("adhan", on).apply()
+    fun adhanUri(c: Context): String? = sp(c).getString("adhanUri", null)
+    fun setAdhanUri(c: Context, u: String?) = sp(c).edit().putString("adhanUri", u).apply()
+}

@@ -1,0 +1,44 @@
+package com.sakina.app
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import java.util.Calendar
+
+/**
+ * Programme la prochaine alarme (rappel 15 min avant, puis adhan, adhkar, Coran).
+ * Chaque alarme relit le GPS et reprogramme la suivante : en voyage, tout se recalcule seul.
+ */
+object Scheduler {
+    data class Ev(val at: Long, val kind: String, val idx: Int)
+
+    fun events(c: Context): List<Ev> {
+        val pl = Store.refreshLocation(c); val m = Methods.forCountry(pl.country); val list = mutableListOf<Ev>()
+        for (d in 0..1) {
+            val day = PrayerTimes.now().apply { add(Calendar.DAY_OF_MONTH, d) }
+            val t = PrayerTimes.compute(day, pl.lat, pl.lng, m, Store.asr(c))
+            for (i in listOf(0, 2, 3, 4, 5)) {
+                val ms = PrayerTimes.toMillis(day, t[i])
+                list += Ev(ms - 15 * 60000, "before", i); list += Ev(ms, "adhan", i)
+            }
+            list += Ev(PrayerTimes.toMillis(day, t[0] + 0.5), "adhkarM", 0)   // 30 min après le Fajr
+            list += Ev(PrayerTimes.toMillis(day, t[3] + 0.25), "adhkarE", 0)  // 15 min après le Asr
+            list += Ev(PrayerTimes.toMillis(day, 20.0), "quran", 0)
+        }
+        return list.filter { it.at > System.currentTimeMillis() + 1000 }.sortedBy { it.at }
+    }
+
+    fun scheduleNext(c: Context) {
+        val next = events(c).firstOrNull() ?: return
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pi = PendingIntent.getBroadcast(c, 42,
+            Intent(c, AlarmReceiver::class.java).putExtra("kind", next.kind).putExtra("idx", next.idx),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms())
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.at, pi)
+        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.at, pi)
+        PrayerWidget.updateAll(c)
+    }
+}

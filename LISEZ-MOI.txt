@@ -1,0 +1,34 @@
+SAKINATI · سكينتي — Application Android (sans publicité)
+======================================================
+
+CE QUE FAIT L'APPLICATION
+- Toute l application Sakinati, hors ligne (prières, adhkar guidés, Coran, douas, jeûnes, calendrier…).
+- Adhan sonore à chaque prière (bouton « Arrêter » dans la notification).
+- Notification 15 min avant chaque prière, puis à l'heure.
+- Adhkar du matin (30 min après le Fajr) et du soir (15 min après le Asr), Coran à 20 h.
+- Position GPS automatique : en voyage, les horaires et la méthode officielle du pays changent tout seuls.
+- Widget « Prochaine prière + verset du jour » (écran d'accueil ; écran de verrouillage si le téléphone le permet).
+- Léger pour le téléphone : une seule alarme programmée à la fois, aucune tâche en continu,
+  la position est lue seulement au moment des rappels (pas de GPS permanent).
+
+CE QU'IL FAUT
+- Ordinateur Windows 10/11, Mac (2018+) ou Linux, 8 Go de RAM minimum, 10 Go libres, Internet.
+- Câble USB. Téléphone Android 8 ou plus récent.
+
+INSTALLATION (environ 30 minutes, la première fois)
+1. Sur l'ordinateur, installez Android Studio (gratuit) : https://developer.android.com/studio
+2. Décompressez ce dossier « SakinaAndroid ».
+3. Android Studio > Open > choisissez le dossier SakinaAndroid. Attendez la fin de « Gradle sync » (quelques minutes).
+4. Sur le téléphone : Paramètres > À propos du téléphone > Informations sur le logiciel >
+   touchez 7 fois « Numéro de version » ; puis Paramètres > Options de développement > activez « Débogage USB ».
+5. Branchez le téléphone en USB, acceptez « Autoriser le débogage ».
+6. Dans Android Studio, choisissez votre téléphone en haut, puis cliquez ▶ (Run). L'application s'installe.
+7. Ouvrez Sakinati, acceptez : Position, Notifications, Alarmes et rappels.
+8. Profil > Réglages > Adhan > « Choisir le son de l'adhan » (un fichier adhan mp3 de votre téléphone ou une sonnerie).
+9. Widget : appui long sur l'écran d'accueil > Widgets > Sakinati.
+
+Pour envoyer l'application à d'autres téléphones : Android Studio > Build > Build APK(s),
+puis partagez le fichier app-debug.apk (taille environ 3 à 5 Mo).
+
+TAILLE
+- Fichier d'installation : environ 3 à 5 Mo. Sur le téléphone : environ 10 à 15 Mo.
