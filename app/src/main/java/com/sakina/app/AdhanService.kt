@@ -31,9 +31,10 @@ class AdhanService : Service() {
             .setContentText("Adhan").addAction(Notification.Action.Builder(null, "Arrêter", stop).build()).setOngoing(true).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(5, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(5, n)
         try {
-            val uri: Uri = (if (k >= 0) Store.adhanUriFor(this, k) else Store.adhanUri(this))?.let { Uri.parse(it) } ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            val fp = i?.getStringExtra("file")?.let { java.io.File(it) }?.takeIf { it.canonicalPath.startsWith(filesDir.canonicalPath) && it.exists() }
+            val uri: Uri = if (fp != null) Uri.fromFile(fp) else (if (k >= 0) Store.adhanUriFor(this, k) else Store.adhanUri(this))?.let { Uri.parse(it) } ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             mp = MediaPlayer().apply {
-                setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                setAudioAttributes(AudioAttributes.Builder().setUsage(if (fp != null) AudioAttributes.USAGE_NOTIFICATION else AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 setDataSource(this@AdhanService, uri); setOnCompletionListener { stopAll() }; prepare(); start()
             }
             android.os.Handler(mainLooper).postDelayed({ stopAll() }, 240000)
@@ -43,6 +44,7 @@ class AdhanService : Service() {
     private fun stopAll() { runCatching { mp?.stop(); mp?.release() }; mp = null; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
 
     companion object {
+        fun startFile(c: Context, title: String, path: String) = runCatching { c.startForegroundService(Intent(c, AdhanService::class.java).putExtra("title", title).putExtra("file", path)) }
         fun start(c: Context, title: String, k: Int = -1) = runCatching { c.startForegroundService(Intent(c, AdhanService::class.java).putExtra("title", title).putExtra("k", k)) }
     }
 }

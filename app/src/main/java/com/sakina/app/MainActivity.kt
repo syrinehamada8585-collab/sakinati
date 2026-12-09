@@ -22,6 +22,17 @@ import android.webkit.WebViewClient
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private var fileCb: ValueCallback<Array<Uri>>? = null
+    private var tts: android.speech.tts.TextToSpeech? = null; private var ttsOk = false
+    private fun speakNow(t: String) {
+        val e = tts ?: return
+        if (e.isSpeaking) { e.stop(); return }
+        val r = e.setLanguage(java.util.Locale("ar"))
+        if (r == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || r == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
+            android.widget.Toast.makeText(this, "Installe la voix arabe (Synthèse vocale Google)", android.widget.Toast.LENGTH_LONG).show()
+            runCatching { startActivity(Intent(android.speech.tts.TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) }; return
+        }
+        e.setSpeechRate(0.8f); e.speak(t.take(3900), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "dua")
+    }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -48,8 +59,9 @@ class MainActivity : Activity() {
         askPermissions()
     }
 
+    override fun onDestroy() { runCatching { tts?.shutdown() }; super.onDestroy() }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("hash")?.takeIf { it.isNotEmpty() }?.let { web.loadUrl("file:///android_asset/index.html$it") } }
-    override fun onResume() { super.onResume(); Scheduler.scheduleNext(this); freshLocation() }
+    override fun onResume() { super.onResume(); Scheduler.scheduleNext(this); freshLocation(); QuranAudio.prefetchClips(this) }
 
     /** À chaque ouverture : position GPS fraîche, puis l'application recalcule tout (horaires, qibla, méthode du pays). */
     @android.annotation.SuppressLint("MissingPermission")
@@ -91,6 +103,15 @@ class MainActivity : Activity() {
     /** Choisir le son de l'adhan (un fichier adhan téléchargé ou une sonnerie du téléphone). */
     @Deprecated("") override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         if (req == 5) { val u = data?.data; fileCb?.onReceiveValue(if (res == RESULT_OK && u != null) arrayOf(u) else null); fileCb = null; return }
+        if (req in 30..34) {
+            val u = data?.data
+            if (res == RESULT_OK && u != null) {
+                runCatching { contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                Store.setAdhanUriFor(this, req - 30, u.toString())
+                android.widget.Toast.makeText(this, "Adhan enregistré ✓", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
         if (req >= 7 && res == RESULT_OK) {
             val u: Uri? = data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
             if (req == 7) Store.setAdhanUri(this, u?.toString()) else Store.setAdhanUriFor(this, req - 10, u?.toString())
@@ -98,6 +119,11 @@ class MainActivity : Activity() {
     }
 
     inner class Bridge {
+        /** Lecture à voix haute d'une doua (voix arabe du téléphone). */
+        @JavascriptInterface fun speak(t: String) = runOnUiThread {
+            if (tts == null) tts = android.speech.tts.TextToSpeech(this@MainActivity) { st -> ttsOk = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsOk) speakNow(t) }
+            else if (ttsOk) speakNow(t)
+        }
         /** Enregistre la sauvegarde dans Téléchargements puis propose de l'envoyer (Drive, WhatsApp, e-mail…). */
         @JavascriptInterface fun saveBackup(name: String, json: String): String {
             if (json.length > 5_000_000) return ""
@@ -122,6 +148,11 @@ class MainActivity : Activity() {
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Son de l'adhan"), 7)
         }
+        /** Choisir un fichier audio (ex. adhan mp3 téléchargé) pour une prière ; l'accès est conservé. */
+        @JavascriptInterface fun chooseAdhanFile(k: Int) = runOnUiThread {
+            if (k !in 0..4) return@runOnUiThread
+            runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"), 30 + k) }
+        }
         @JavascriptInterface fun chooseAdhanFor(k: Int) = runOnUiThread {
             startActivityForResult(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
@@ -132,6 +163,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setStyle(v: String) = Store.setStyle(this@MainActivity, v)
         @JavascriptInterface fun getStyle(): String = Store.style(this@MainActivity)
         @JavascriptInterface fun previewSound(name: String) = runOnUiThread {
+            QuranAudio.clipFile(this@MainActivity, name)?.let { f -> runCatching { android.media.MediaPlayer().apply { setDataSource(f.path); setOnCompletionListener { it.release() }; prepare(); start() } }; return@runOnUiThread }
+            if (name.startsWith("coran_")) { android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la récitation… (Internet une seule fois)", android.widget.Toast.LENGTH_LONG).show(); QuranAudio.prefetchClips(this@MainActivity); return@runOnUiThread }
             val res = resources.getIdentifier(name, "raw", packageName)
             if (res != 0) runCatching { android.media.MediaPlayer.create(this@MainActivity, res)?.apply { setOnCompletionListener { it.release() }; start() } }
         }

@@ -43,7 +43,9 @@ class AlarmReceiver : BroadcastReceiver() {
     /** Doua affichée en entier sur l'écran (aussi sur l'écran de verrouillage). */
     private fun showDua(c: Context, idx: Int) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val duaCh = channelFor(c, Store.sound(c, "dua"))
+        val duaSnd = Store.sound(c, "dua"); val duaClip = if (duaSnd.startsWith("coran_")) QuranAudio.clipFile(c, duaSnd) else null
+        val duaCh = if (duaClip != null) silentChannel(c) else channelFor(c, if (duaSnd.startsWith("coran_")) "cloche" else duaSnd)
+        if (duaClip != null) AdhanService.startFile(c, "Doua", duaClip.path)
         val (ar, fr) = DUAS[Math.floorMod(idx, DUAS.size)]
         val open = PendingIntent.getActivity(c, 2, Intent(c, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(c, duaCh).setSmallIcon(R.drawable.ic_sakina).setContentTitle("🤲 $ar").setContentText(fr)
@@ -56,6 +58,12 @@ class AlarmReceiver : BroadcastReceiver() {
         "وَاسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ · 2:45", "إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ · 29:45", "ادْعُونِي أَسْتَجِبْ لَكُمْ · 40:60")
 
     /** Canal par son (le son d'un canal Android ne peut plus changer après sa création). */
+    fun silentChannel(c: Context): String {
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (nm.getNotificationChannel("s_coran") == null)
+            nm.createNotificationChannel(NotificationChannel("s_coran", "Sakinati · Coran", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null); vibrationPattern = longArrayOf(0, 120); enableVibration(true); lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
+        return "s_coran"
+    }
     fun channelFor(c: Context, snd: String): String {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val id = "s_$snd"
@@ -75,7 +83,12 @@ class AlarmReceiver : BroadcastReceiver() {
     private fun notify(c: Context, title: String, text: String, ch: String, hash: String) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val type = when { title.contains("Adhkar") -> "adhkar"; title.contains("Coran") -> "quran"; else -> "rappel" }
-        val channel = if (ch == "adhan") { channelFor(c, "doux"); "adhan" } else channelFor(c, Store.sound(c, type))
+        val snd = Store.sound(c, type)
+        val clip = if (ch != "adhan" && snd.startsWith("coran_")) QuranAudio.clipFile(c, snd) else null
+        val channel = when { ch == "adhan" -> { channelFor(c, "doux"); "adhan" }
+            clip != null -> { channelFor(c, "doux"); silentChannel(c) }
+            else -> channelFor(c, if (snd.startsWith("coran_")) "doux" else snd) }
+        if (clip != null) AdhanService.startFile(c, title, clip.path)
         val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).putExtra("hash", hash),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val nb = Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_sakina).setContentTitle(title).setContentText(text)

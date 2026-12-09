@@ -19,6 +19,10 @@ object QuranAudio {
 
     private fun name(s: Int, a: Int) = "%03d%03d.mp3".format(s, a)
     private val RECS = setOf("Alafasy_128kbps", "Abdul_Basit_Murattal_192kbps", "Husary_128kbps", "Minshawy_Murattal_128kbps", "Maher_AlMuaiqly_64kbps")
+    /** Sons de notification en récitation (Alafasy) : nom → sourate, verset. */
+    val CLIPS = mapOf("coran_ala" to (13 to 28), "coran_sakina" to (48 to 4), "coran_basmala" to (1 to 1), "coran_ikhlas" to (112 to 1))
+    fun clipFile(c: Context, name: String): File? = CLIPS[name]?.let { (s, a) -> file(c, "Alafasy_128kbps", s, a).takeIf { it.exists() && it.length() > 1000 } }
+    fun prefetchClips(c: Context) = io.execute { for ((s, a) in CLIPS.values) download(c, "Alafasy_128kbps", s, a) }
     private fun safe(rec: String) = if (rec in RECS) rec else "Alafasy_128kbps"
     private fun file(c: Context, rec: String, s: Int, a: Int) = File(File(c.filesDir, "audio/${safe(rec)}").apply { mkdirs() }, name(s, a))
 
