@@ -1,4 +1,4 @@
-name: Build ordinateur (Windows, Mac, Linux)
+name: Build ordinateur (Windows, Linux)
 on:
   push:
     paths: ['desktop/**', 'app/src/main/assets/**', 'app/src/main/res/raw/**', '.github/workflows/desktop.yml']
@@ -12,7 +12,6 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, flag: --win }
-          - { os: macos-13, flag: --mac }
           - { os: ubuntu-latest, flag: --linux }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
