@@ -12,9 +12,10 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, flag: --win }
-          - { os: macos-latest, flag: --mac }
+          - { os: macos-13, flag: --mac }
           - { os: ubuntu-latest, flag: --linux }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +43,7 @@ jobs:
           if-no-files-found: error
   release:
     needs: build
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
