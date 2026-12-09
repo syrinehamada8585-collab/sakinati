@@ -10,7 +10,7 @@ app.setAppUserModelId('com.sakinati.desktop');
 
 let win = null, tray = null, quitting = false;
 const WWW = path.join(__dirname, 'www');
-const icon = () => nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png'));
+const icon = () => nativeImage.createFromPath(path.join(__dirname, 'res', 'icon.png'));
 
 function create() {
   win = new BrowserWindow({

@@ -20,17 +20,18 @@
       "main.js",
       "preload.js",
       "www/**/*",
-      "build/icon.png"
+      "res/icon.png"
     ],
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "res"
     },
     "win": {
       "target": [
         "nsis",
         "portable"
       ],
-      "icon": "build/icon.png",
+      "icon": "res/icon.png",
       "artifactName": "Sakinati-Windows-${arch}-${version}-${target}.${ext}"
     },
     "nsis": {
@@ -48,7 +49,7 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
+      "icon": "res/icon.png",
       "category": "public.app-category.lifestyle",
       "artifactName": "Sakinati-Mac-${version}.${ext}"
     },
@@ -57,7 +58,7 @@
         "AppImage",
         "deb"
       ],
-      "icon": "build/icon.png",
+      "icon": "res/icon.png",
       "category": "Utility",
       "artifactName": "Sakinati-Linux-${version}.${ext}"
     }
