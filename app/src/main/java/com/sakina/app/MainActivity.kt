@@ -119,6 +119,14 @@ class MainActivity : Activity() {
 
     inner class Bridge {
         /** Lecture à voix haute d'une doua (voix arabe du téléphone). */
+        /** Fêtes et occasions des 60 prochains jours : [{t, title, body}] (validé ici). */
+        @JavascriptInterface fun setOccasions(j: String) {
+            if (j.length > 20000) return
+            val out = org.json.JSONArray()
+            runCatching { val a = org.json.JSONArray(j); for (i in 0 until minOf(a.length(), 30)) { val o = a.getJSONObject(i)
+                out.put(org.json.JSONObject().put("t", o.getLong("t")).put("title", o.getString("title").take(80)).put("body", o.getString("body").take(160))) } }
+            Store.setOccasions(this@MainActivity, out.toString()); Scheduler.scheduleNext(this@MainActivity)
+        }
         @JavascriptInterface fun setAlarmMode(v: Boolean) = Store.setAlarmMode(this@MainActivity, v)
         @JavascriptInterface fun getAlarmMode(): Boolean = Store.alarmMode(this@MainActivity)
         @JavascriptInterface fun setSpeed(v: Float) { QuranAudio.speed = v.coerceIn(0.5f, 1.5f) }

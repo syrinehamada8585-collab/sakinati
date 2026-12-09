@@ -31,6 +31,7 @@ object Scheduler {
             list += Ev(PrayerTimes.toMillis(day, 10.0), "dua", day.get(Calendar.DAY_OF_YEAR) * 2)
             list += Ev(PrayerTimes.toMillis(day, 21.5), "dua", day.get(Calendar.DAY_OF_YEAR) * 2 + 1)
         }
+        runCatching { val a = org.json.JSONArray(Store.occasions(c)); for (i in 0 until a.length()) list += Ev(a.getJSONObject(i).getLong("t"), "occ", i) }
         return list.filter { it.at > System.currentTimeMillis() + 1000 }.sortedBy { it.at }
     }
 

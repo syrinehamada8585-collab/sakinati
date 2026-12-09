@@ -13,16 +13,17 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val kind = i.getStringExtra("kind") ?: return; val idx = i.getIntExtra("idx", 0)
         if (kind == "dua") { showDua(c, idx); Scheduler.scheduleNext(c); return }
-        val fr = Store.NAMES_FR[idx]; val ar = Store.NAMES_AR[idx]
+        val fr = Store.NAMES_FR.getOrElse(idx) { "" }; val ar = Store.NAMES_AR.getOrElse(idx) { "" }
         val (title, text, ch) = when (kind) {
             "before" -> Triple("🕌 $fr dans 15 min", ar, "doux")
             "adhan" -> Triple("🕌 $fr · $ar", "C'est l'heure de la prière", "adhan")
             "adhkarM" -> Triple("☀️ Adhkar du matin", "5 minutes pour votre cœur", "doux")
             "adhkarE" -> Triple("🌙 Adhkar du soir", "5 minutes pour votre cœur", "doux")
+            "occ" -> runCatching { val o = org.json.JSONArray(Store.occasions(c)).getJSONObject(idx); Triple(o.getString("title"), o.getString("body"), "doux") }.getOrElse { Triple("📅 Sakinati", "Une occasion approche", "doux") }
             "qada" -> Triple("🌙 Jeûne à rattraper : ${Store.qadaLeft(c)} jour(s)", "Demain est un bon jour pour rattraper. Coche-le dans Sakinati une fois fait.", "doux")
             else -> Triple("📖 Coran : votre page du jour", "Continuez votre khatma", "doux")
         }
-        notify(c, title, text, ch, if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else "")
+        notify(c, title, text, ch, if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else if (kind == "occ") "#occ" else "")
         if (kind == "adhan" && Store.adhanOn(c)) AdhanService.start(c, title, listOf(0, 2, 3, 4, 5).indexOf(idx))
         Scheduler.scheduleNext(c)
     }

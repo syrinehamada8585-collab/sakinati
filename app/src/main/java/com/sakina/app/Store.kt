@@ -45,6 +45,8 @@ object Store {
     /** Rappels joués comme un réveil (volume du réveil, même en mode silencieux). Activé par défaut. */
     fun alarmMode(c: Context) = sp(c).getBoolean("alarmmode", true)
     fun setAlarmMode(c: Context, v: Boolean) = sp(c).edit().putBoolean("alarmmode", v).apply()
+    fun occasions(c: Context) = sp(c).getString("occ", "[]") ?: "[]"
+    fun setOccasions(c: Context, v: String) = sp(c).edit().putString("occ", v).apply()
     fun style(c: Context) = sp(c).getString("nstyle", "riche") ?: "riche"
     fun setStyle(c: Context, v: String) = sp(c).edit().putString("nstyle", v).apply()
     fun asr(c: Context) = sp(c).getInt("asr", 1)
