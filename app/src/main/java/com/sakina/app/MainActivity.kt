@@ -260,6 +260,10 @@ class MainActivity : Activity() {
                 contentResolver.openOutputStream(u, "wt")?.use { it.write(json.toByteArray()) } != null
             }.getOrDefault(false)
         }
+        /** Test immédiat d'un rappel : jeûne à rattraper, prières à rattraper, rappel doux des jours d'excuse. */
+        @JavascriptInterface fun testKind(k: String) = runOnUiThread {
+            if (k in setOf("qada", "qadaP", "haid")) sendBroadcast(Intent(this@MainActivity, AlarmReceiver::class.java).putExtra("kind", k).putExtra("idx", (System.currentTimeMillis() / 1000 % 97).toInt()))
+        }
         @JavascriptInterface fun testNotif() = runOnUiThread {
             sendBroadcast(Intent(this@MainActivity, AlarmReceiver::class.java).putExtra("kind", "before").putExtra("idx", 2))
         }
