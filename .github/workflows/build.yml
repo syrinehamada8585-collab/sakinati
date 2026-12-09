@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
+        with: { distribution: temurin, java-version: '17', cache: gradle }
       - name: Clé de signature fixe
         env: { KS_B64: '${{ secrets.KS_B64 }}' }
         run: |
