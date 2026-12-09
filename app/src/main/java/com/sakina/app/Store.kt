@@ -40,4 +40,7 @@ object Store {
     fun setAdhan(c: Context, on: Boolean) = sp(c).edit().putBoolean("adhan", on).apply()
     fun adhanUri(c: Context): String? = sp(c).getString("adhanUri", null)
     fun setAdhanUri(c: Context, u: String?) = sp(c).edit().putString("adhanUri", u).apply()
+    /** Son d'adhan propre à une prière (0=Fajr … 4=Isha), sinon le son général. */
+    fun adhanUriFor(c: Context, k: Int): String? = sp(c).getString("adhanUri$k", null) ?: adhanUri(c)
+    fun setAdhanUriFor(c: Context, k: Int, u: String?) = sp(c).edit().putString("adhanUri$k", u).apply()
 }

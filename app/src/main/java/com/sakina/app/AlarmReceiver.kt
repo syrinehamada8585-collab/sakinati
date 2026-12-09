@@ -21,7 +21,7 @@ class AlarmReceiver : BroadcastReceiver() {
             else -> Triple("📖 Coran : votre page du jour", "Continuez votre khatma", "doux")
         }
         notify(c, title, text, ch, if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else "")
-        if (kind == "adhan" && Store.adhanOn(c)) AdhanService.start(c, title)
+        if (kind == "adhan" && Store.adhanOn(c)) AdhanService.start(c, title, listOf(0, 2, 3, 4, 5).indexOf(idx))
         Scheduler.scheduleNext(c)
     }
 

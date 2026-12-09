@@ -55,9 +55,9 @@ class MainActivity : Activity() {
 
     /** Choisir le son de l'adhan (un fichier adhan téléchargé ou une sonnerie du téléphone). */
     @Deprecated("") override fun onActivityResult(req: Int, res: Int, data: Intent?) {
-        if (req == 7 && res == RESULT_OK) {
+        if (req >= 7 && res == RESULT_OK) {
             val u: Uri? = data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-            Store.setAdhanUri(this, u?.toString())
+            if (req == 7) Store.setAdhanUri(this, u?.toString()) else Store.setAdhanUriFor(this, req - 10, u?.toString())
         }
     }
 
@@ -66,6 +66,11 @@ class MainActivity : Activity() {
             startActivityForResult(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Son de l'adhan"), 7)
+        }
+        @JavascriptInterface fun chooseAdhanFor(k: Int) = runOnUiThread {
+            startActivityForResult(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Adhan"), 10 + k)
         }
         @JavascriptInterface fun setAdhan(on: Boolean) = Store.setAdhan(this@MainActivity, on)
         @JavascriptInterface fun isAndroid() = true

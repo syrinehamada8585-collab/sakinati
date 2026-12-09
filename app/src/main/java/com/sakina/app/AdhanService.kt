@@ -22,7 +22,7 @@ class AdhanService : Service() {
 
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
         if (i?.action == "STOP") { stopAll(); return START_NOT_STICKY }
-        val title = i?.getStringExtra("title") ?: "Adhan"
+        val title = i?.getStringExtra("title") ?: "Adhan"; val k = i?.getIntExtra("k", -1) ?: -1
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel("adhan_play") == null)
             nm.createNotificationChannel(NotificationChannel("adhan_play", "Adhan en cours", NotificationManager.IMPORTANCE_LOW))
@@ -31,7 +31,7 @@ class AdhanService : Service() {
             .setContentText("Adhan").addAction(Notification.Action.Builder(null, "Arrêter", stop).build()).setOngoing(true).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(5, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(5, n)
         try {
-            val uri: Uri = Store.adhanUri(this)?.let { Uri.parse(it) } ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            val uri: Uri = (if (k >= 0) Store.adhanUriFor(this, k) else Store.adhanUri(this))?.let { Uri.parse(it) } ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             mp = MediaPlayer().apply {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 setDataSource(this@AdhanService, uri); setOnCompletionListener { stopAll() }; prepare(); start()
@@ -43,6 +43,6 @@ class AdhanService : Service() {
     private fun stopAll() { runCatching { mp?.stop(); mp?.release() }; mp = null; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
 
     companion object {
-        fun start(c: Context, title: String) = runCatching { c.startForegroundService(Intent(c, AdhanService::class.java).putExtra("title", title)) }
+        fun start(c: Context, title: String, k: Int = -1) = runCatching { c.startForegroundService(Intent(c, AdhanService::class.java).putExtra("title", title).putExtra("k", k)) }
     }
 }
