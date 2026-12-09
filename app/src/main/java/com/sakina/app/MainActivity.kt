@@ -22,6 +22,8 @@ class MainActivity : Activity() {
         super.onCreate(b)
         web = WebView(this)
         web.settings.javaScriptEnabled = true; web.settings.domStorageEnabled = true
+        web.settings.allowFileAccess = true
+        @Suppress("DEPRECATION") run { web.settings.allowFileAccessFromFileURLs = true }
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, u: String): Boolean {
                 if (u.startsWith("http")) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))); return true }
