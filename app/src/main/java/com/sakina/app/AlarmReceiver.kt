@@ -44,9 +44,9 @@ class AlarmReceiver : BroadcastReceiver() {
     /** Doua affichée en entier sur l'écran (aussi sur l'écran de verrouillage). */
     private fun showDua(c: Context, idx: Int) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val duaSnd = Store.sound(c, "dua"); val duaClip = if (duaSnd.startsWith("coran_")) QuranAudio.clipFile(c, duaSnd) else null
-        val duaCh = if (duaClip != null) silentChannel(c) else channelFor(c, if (duaSnd.startsWith("coran_")) "cloche" else duaSnd)
-        if (duaClip != null) AdhanService.startFile(c, "Doua", duaClip.path)
+        val duaSnd = Store.sound(c, "dua"); val viaPlayer = Store.alarmMode(c) || duaSnd.startsWith("coran_") || duaSnd == "reveil"
+        val duaCh = if (viaPlayer) silentChannel(c) else channelFor(c, duaSnd)
+        if (viaPlayer) AdhanService.startSound(c, "Doua", duaSnd)
         val (ar, fr) = DUAS[Math.floorMod(idx, DUAS.size)]
         val open = PendingIntent.getActivity(c, 2, Intent(c, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(c, duaCh).setSmallIcon(R.drawable.ic_sakina).setContentTitle("🤲 $ar").setContentText(fr)
@@ -85,11 +85,11 @@ class AlarmReceiver : BroadcastReceiver() {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val type = when { title.contains("Adhkar") -> "adhkar"; title.contains("Coran") -> "quran"; else -> "rappel" }
         val snd = Store.sound(c, type)
-        val clip = if (ch != "adhan" && snd.startsWith("coran_")) QuranAudio.clipFile(c, snd) else null
+        val viaPlayer = ch != "adhan" && (Store.alarmMode(c) || snd.startsWith("coran_") || snd == "reveil")
         val channel = when { ch == "adhan" -> { channelFor(c, "doux"); "adhan" }
-            clip != null -> { channelFor(c, "doux"); silentChannel(c) }
-            else -> channelFor(c, if (snd.startsWith("coran_")) "doux" else snd) }
-        if (clip != null) AdhanService.startFile(c, title, clip.path)
+            viaPlayer -> { channelFor(c, "doux"); silentChannel(c) }
+            else -> channelFor(c, snd) }
+        if (viaPlayer) AdhanService.startSound(c, title, snd)
         val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).putExtra("hash", hash),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val nb = Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_sakina).setContentTitle(title).setContentText(text)

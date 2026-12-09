@@ -42,6 +42,9 @@ object Store {
     fun setClipRec(c: Context, v: String) = sp(c).edit().putString("cliprec", v).apply()
     fun qadaLeft(c: Context) = sp(c).getInt("qadaleft", 0)
     fun setQadaLeft(c: Context, n: Int) = sp(c).edit().putInt("qadaleft", n.coerceIn(0, 200)).apply()
+    /** Rappels joués comme un réveil (volume du réveil, même en mode silencieux). Activé par défaut. */
+    fun alarmMode(c: Context) = sp(c).getBoolean("alarmmode", true)
+    fun setAlarmMode(c: Context, v: Boolean) = sp(c).edit().putBoolean("alarmmode", v).apply()
     fun style(c: Context) = sp(c).getString("nstyle", "riche") ?: "riche"
     fun setStyle(c: Context, v: String) = sp(c).edit().putString("nstyle", v).apply()
     fun asr(c: Context) = sp(c).getInt("asr", 1)

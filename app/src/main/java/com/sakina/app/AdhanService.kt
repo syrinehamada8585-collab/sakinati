@@ -28,22 +28,31 @@ class AdhanService : Service() {
             nm.createNotificationChannel(NotificationChannel("adhan_play", "Adhan en cours", NotificationManager.IMPORTANCE_LOW))
         val stop = PendingIntent.getService(this, 3, Intent(this, AdhanService::class.java).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, "adhan_play").setSmallIcon(R.drawable.ic_sakina).setContentTitle(title)
-            .setContentText("Adhan").addAction(Notification.Action.Builder(null, "Arrêter", stop).build()).setOngoing(true).build()
+            .setContentText(if (i?.hasExtra("snd") == true) "Rappel" else "Adhan").addAction(Notification.Action.Builder(null, "Arrêter", stop).build()).setOngoing(true).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(5, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(5, n)
         try {
+            val snd = i?.getStringExtra("snd")
+            val sndUri: Uri? = snd?.let { resolveSound(this, it) }
             val fp = i?.getStringExtra("file")?.let { java.io.File(it) }?.takeIf { it.canonicalPath.startsWith(filesDir.canonicalPath) && it.exists() }
-            val uri: Uri = if (fp != null) Uri.fromFile(fp) else (if (k >= 0) Store.adhanUriFor(this, k) else Store.adhanUri(this))?.let { Uri.parse(it) } ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            val uri: Uri = if (sndUri != null) sndUri else if (fp != null) Uri.fromFile(fp) else (if (k >= 0) Store.adhanUriFor(this, k) else Store.adhanUri(this))?.let { Uri.parse(it) } ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             mp = MediaPlayer().apply {
-                setAudioAttributes(AudioAttributes.Builder().setUsage(if (fp != null) AudioAttributes.USAGE_NOTIFICATION else AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                setAudioAttributes(AudioAttributes.Builder().setUsage(if ((fp != null || sndUri != null) && !Store.alarmMode(this@AdhanService)) AudioAttributes.USAGE_NOTIFICATION else AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 setDataSource(this@AdhanService, uri); setOnCompletionListener { stopAll() }; prepare(); start()
             }
-            android.os.Handler(mainLooper).postDelayed({ stopAll() }, 240000)
+            android.os.Handler(mainLooper).postDelayed({ stopAll() }, if (snd == "reveil") 12000L else if (sndUri != null) 60000L else 240000L)
         } catch (e: Exception) { stopAll() }
         return START_NOT_STICKY
     }
     private fun stopAll() { runCatching { mp?.stop(); mp?.release() }; mp = null; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
 
     companion object {
+        /** Son d'un rappel : nom interne (doux, cloche…, coran_*, reveil) résolu ici, jamais une adresse venue d'ailleurs. */
+        fun resolveSound(c: Context, s: String): Uri? = when {
+            s == "reveil" -> RingtoneManager.getActualDefaultRingtoneUri(c, RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            s.startsWith("coran_") -> QuranAudio.clipFile(c, s)?.let { Uri.fromFile(it) } ?: resolveSound(c, "doux")
+            else -> c.resources.getIdentifier(s, "raw", c.packageName).takeIf { it != 0 }?.let { Uri.parse("android.resource://${c.packageName}/$it") }
+        }
+        fun startSound(c: Context, title: String, snd: String) = runCatching { c.startForegroundService(Intent(c, AdhanService::class.java).putExtra("title", title).putExtra("snd", snd)) }
         fun startFile(c: Context, title: String, path: String) = runCatching { c.startForegroundService(Intent(c, AdhanService::class.java).putExtra("title", title).putExtra("file", path)) }
         fun start(c: Context, title: String, k: Int = -1) = runCatching { c.startForegroundService(Intent(c, AdhanService::class.java).putExtra("title", title).putExtra("k", k)) }
     }

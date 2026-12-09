@@ -119,6 +119,8 @@ class MainActivity : Activity() {
 
     inner class Bridge {
         /** Lecture à voix haute d'une doua (voix arabe du téléphone). */
+        @JavascriptInterface fun setAlarmMode(v: Boolean) = Store.setAlarmMode(this@MainActivity, v)
+        @JavascriptInterface fun getAlarmMode(): Boolean = Store.alarmMode(this@MainActivity)
         @JavascriptInterface fun setSpeed(v: Float) { QuranAudio.speed = v.coerceIn(0.5f, 1.5f) }
         @JavascriptInterface fun setClipRec(r: String) { if (r.matches(Regex("[A-Za-z0-9_.-]{3,60}"))) { Store.setClipRec(this@MainActivity, r); QuranAudio.prefetchClips(this@MainActivity) } }
         @JavascriptInterface fun getClipRec(): String = Store.clipRec(this@MainActivity)
@@ -166,6 +168,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setStyle(v: String) = Store.setStyle(this@MainActivity, v)
         @JavascriptInterface fun getStyle(): String = Store.style(this@MainActivity)
         @JavascriptInterface fun previewSound(name: String) = runOnUiThread {
+            if (name == "reveil") { AdhanService.startSound(this@MainActivity, "Aperçu", "reveil"); return@runOnUiThread }
             QuranAudio.clipFile(this@MainActivity, name)?.let { f -> runCatching { android.media.MediaPlayer().apply { setDataSource(f.path); setOnCompletionListener { it.release() }; prepare(); start() } }; return@runOnUiThread }
             if (name.startsWith("coran_")) { android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la récitation… (Internet une seule fois)", android.widget.Toast.LENGTH_LONG).show(); QuranAudio.prefetchClips(this@MainActivity); return@runOnUiThread }
             val res = resources.getIdentifier(name, "raw", packageName)
