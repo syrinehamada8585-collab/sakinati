@@ -127,6 +127,9 @@ class MainActivity : Activity() {
                 out.put(org.json.JSONObject().put("t", o.getLong("t")).put("title", o.getString("title").take(80)).put("body", o.getString("body").take(160))) } }
             Store.setOccasions(this@MainActivity, out.toString()); Scheduler.scheduleNext(this@MainActivity)
         }
+        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih") { Store.setOn(this@MainActivity, k, v); Scheduler.scheduleNext(this@MainActivity) } }
+        @JavascriptInterface fun getOn(k: String): Boolean = Store.on(this@MainActivity, k, true)
+        @JavascriptInterface fun setRamadanStart(t: Double) { Store.setRamadanStart(this@MainActivity, t.toLong()) }
         @JavascriptInterface fun setAlarmMode(v: Boolean) = Store.setAlarmMode(this@MainActivity, v)
         @JavascriptInterface fun getAlarmMode(): Boolean = Store.alarmMode(this@MainActivity)
         @JavascriptInterface fun setSpeed(v: Float) { QuranAudio.speed = v.coerceIn(0.5f, 1.5f) }
@@ -171,7 +174,7 @@ class MainActivity : Activity() {
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Adhan"), 10 + k)
         }
-        @JavascriptInterface fun setSound(type: String, name: String) = Store.setSound(this@MainActivity, type, name)
+        @JavascriptInterface fun setSound(type: String, name: String) { if (type in setOf("rappel", "adhkar", "quran", "dua", "eau", "tasbih", "qada") && name.matches(Regex("[a-z_]{2,20}"))) Store.setSound(this@MainActivity, type, name) }
         @JavascriptInterface fun getSound(type: String): String = Store.sound(this@MainActivity, type)
         @JavascriptInterface fun setStyle(v: String) = Store.setStyle(this@MainActivity, v)
         @JavascriptInterface fun getStyle(): String = Store.style(this@MainActivity)

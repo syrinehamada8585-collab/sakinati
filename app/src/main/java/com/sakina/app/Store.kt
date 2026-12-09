@@ -36,7 +36,7 @@ object Store {
     }
     fun place(c: Context) = sp(c).let { Place(it.getFloat("lat", 36.8065f).toDouble(), it.getFloat("lng", 10.1815f).toDouble(), it.getString("cc", "TN"), it.getString("city", "Tunis") ?: "Tunis") }
     /** Son propre à Sakinati pour chaque type de rappel : rappel, adhkar, quran, dua. */
-    fun sound(c: Context, type: String) = sp(c).getString("snd_$type", when (type) { "adhkar" -> "nour"; "quran" -> "carillon"; "dua" -> "cloche"; else -> "doux" }) ?: "doux"
+    fun sound(c: Context, type: String) = sp(c).getString("snd_$type", when (type) { "adhkar" -> "nour"; "quran" -> "carillon"; "dua" -> "cloche"; "eau" -> "goutte"; "tasbih" -> "nour"; else -> "doux" }) ?: "doux"
     fun setSound(c: Context, type: String, name: String) = sp(c).edit().putString("snd_$type", name).apply()
     fun clipRec(c: Context) = sp(c).getString("cliprec", "Alafasy_128kbps") ?: "Alafasy_128kbps"
     fun setClipRec(c: Context, v: String) = sp(c).edit().putString("cliprec", v).apply()
@@ -47,6 +47,11 @@ object Store {
     fun setAlarmMode(c: Context, v: Boolean) = sp(c).edit().putBoolean("alarmmode", v).apply()
     fun occasions(c: Context) = sp(c).getString("occ", "[]") ?: "[]"
     fun setOccasions(c: Context, v: String) = sp(c).edit().putString("occ", v).apply()
+    fun on(c: Context, k: String, def: Boolean) = sp(c).getBoolean("on_$k", def)
+    fun setOn(c: Context, k: String, v: Boolean) = sp(c).edit().putBoolean("on_$k", v).apply()
+    /** Jours avant le prochain Ramadan (donnés par la page, qui connaît le calendrier hégirien). */
+    fun ramadanDays(c: Context): Int { val t = sp(c).getLong("ramstart", 0L); if (t <= 0) return -1; return ((t - System.currentTimeMillis()) / 86400000L).toInt() }
+    fun setRamadanStart(c: Context, t: Long) = sp(c).edit().putLong("ramstart", t).apply()
     fun style(c: Context) = sp(c).getString("nstyle", "riche") ?: "riche"
     fun setStyle(c: Context, v: String) = sp(c).edit().putString("nstyle", v).apply()
     fun asr(c: Context) = sp(c).getInt("asr", 1)

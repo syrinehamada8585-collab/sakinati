@@ -20,10 +20,13 @@ class AlarmReceiver : BroadcastReceiver() {
             "adhkarM" -> Triple("☀️ Adhkar du matin", "5 minutes pour votre cœur", "doux")
             "adhkarE" -> Triple("🌙 Adhkar du soir", "5 minutes pour votre cœur", "doux")
             "occ" -> runCatching { val o = org.json.JSONArray(Store.occasions(c)).getJSONObject(idx); Triple(o.getString("title"), o.getString("body"), "doux") }.getOrElse { Triple("📅 Sakinati", "Une occasion approche", "doux") }
-            "qada" -> Triple("🌙 Jeûne à rattraper : ${Store.qadaLeft(c)} jour(s)", "Demain est un bon jour pour rattraper. Coche-le dans Sakinati une fois fait.", "doux")
+            "eau" -> Triple("💧 Un verre d'eau", WATER[Math.floorMod(idx, WATER.size)], "doux")
+            "tasbih" -> Triple("📿 Un moment de tasbih", TASBIH[Math.floorMod(idx, TASBIH.size)], "doux")
+            "qada" -> Triple("🌙 Jeûne à rattraper : ${Store.qadaLeft(c)} jour(s)", QADA[Math.floorMod(idx, QADA.size)] + (Store.ramadanDays(c).let { if (it in 1..400) "\nRamadan dans $it jours." else "" }), "doux")
             else -> Triple("📖 Coran : votre page du jour", "Continuez votre khatma", "doux")
         }
-        notify(c, title, text, ch, if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else if (kind == "occ") "#occ" else "")
+        val typ = when (kind) { "eau" -> "eau"; "tasbih" -> "tasbih"; "qada" -> "qada"; else -> null }
+        notify(c, title, text, ch, (if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else if (kind == "occ") "#occ" else if (kind == "tasbih") "#tasbih" else if (kind == "qada") "#qada" else ""), typ)
         if (kind == "adhan" && Store.adhanOn(c)) AdhanService.start(c, title, listOf(0, 2, 3, 4, 5).indexOf(idx))
         Scheduler.scheduleNext(c)
     }
@@ -50,12 +53,18 @@ class AlarmReceiver : BroadcastReceiver() {
         if (viaPlayer) AdhanService.startSound(c, "Doua", duaSnd)
         val (ar, fr) = DUAS[Math.floorMod(idx, DUAS.size)]
         val open = PendingIntent.getActivity(c, 2, Intent(c, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(c, duaCh).setSmallIcon(R.drawable.ic_sakina).setContentTitle("🤲 $ar").setContentText(fr)
-            .setStyle(Notification.BigTextStyle().bigText("$ar\n\n$fr")).setContentIntent(open).setAutoCancel(true)
-            .setVisibility(Notification.VISIBILITY_PUBLIC).build()
+        val nb = Notification.Builder(c, duaCh).setSmallIcon(R.drawable.ic_sakina).setContentTitle("🤲 $ar").setContentText(fr)
+            .setContentIntent(open).setAutoCancel(true).setColor(0xFF0E4A37.toInt()).setVisibility(Notification.VISIBILITY_PUBLIC)
+        val art = runCatching { CardArt.render(ar, "Sakinati · سكينتي") }.getOrNull()
+        if (art != null && Store.style(c) == "riche") nb.setLargeIcon(art).setStyle(Notification.BigPictureStyle().bigPicture(art).bigLargeIcon(null as android.graphics.Bitmap?).setSummaryText(fr))
+        else nb.setStyle(Notification.BigTextStyle().bigText("$ar\n\n$fr"))
+        val n = nb.build()
         runCatching { nm.notify(7000 + Math.floorMod(idx, 1000), n) }
     }
 
+    private val WATER = arrayOf("Le Prophète ﷺ buvait en trois gorgées, assis, en disant Bismillah. 🤍", "Ton corps est un dépôt confié : prends-en soin. Bois maintenant.", "Bismillah… et Al-ḥamdu lillāh après avoir bu.", "Un verre d'eau pour garder l'énergie jusqu'à la prochaine prière.")
+    private val TASBIH = arrayOf("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ ×100 : tes péchés effacés, même comme l'écume de la mer (Bukhari).", "Deux paroles légères sur la langue, lourdes dans la balance : سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ", "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ : un trésor du Paradis.", "2 minutes de dhikr : le cœur trouve la paix (13:28).")
+    private val QADA = arrayOf("Jeûne demain pour rattraper : un pas de plus avant Ramadan, in shā' Allāh. 💪", "La dette envers Allah mérite le plus d'être acquittée (Bukhari). Un jour à la fois.", "Demain lundi ou jeudi ? Double bénéfice : rattrapage + jour où les œuvres sont présentées.", "ʿAïcha rattrapait ses jours en Chaʿban : tu peux le faire aussi, doucement. 🌙")
     private val VERSES = arrayOf("فَإِنَّ مَعَ الْعُسْرِ يُسْرًا · 94:5", "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ · 13:28", "فَاذْكُرُونِي أَذْكُرْكُمْ · 2:152",
         "وَاسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ · 2:45", "إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ · 29:45", "ادْعُونِي أَسْتَجِبْ لَكُمْ · 40:60")
 
@@ -82,9 +91,9 @@ class AlarmReceiver : BroadcastReceiver() {
         return id
     }
 
-    private fun notify(c: Context, title: String, text: String, ch: String, hash: String) {
+    private fun notify(c: Context, title: String, text: String, ch: String, hash: String, t: String? = null) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val type = when { title.contains("Adhkar") -> "adhkar"; title.contains("Coran") -> "quran"; else -> "rappel" }
+        val type = t ?: when { title.contains("Adhkar") -> "adhkar"; title.contains("Coran") -> "quran"; else -> "rappel" }
         val snd = Store.sound(c, type)
         val viaPlayer = ch != "adhan" && (Store.alarmMode(c) || snd.startsWith("coran_") || snd == "reveil")
         val channel = when { ch == "adhan" -> { channelFor(c, "doux"); "adhan" }
@@ -95,7 +104,9 @@ class AlarmReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val nb = Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_sakina).setContentTitle(title).setContentText(text)
             .setContentIntent(open).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PUBLIC).setColor(0xFF0E4A37.toInt())
-        if (Store.style(c) == "riche") {
+        if (Store.style(c) == "riche" && (type == "eau" || type == "tasbih" || type == "qada")) {
+            nb.setStyle(Notification.BigTextStyle().bigText(text).setSummaryText("Sakinati · سكينتي"))
+        } else if (Store.style(c) == "riche") {
             val v = VERSES[(System.currentTimeMillis() / 3600000 % VERSES.size).toInt()]
             nb.setStyle(Notification.BigTextStyle().bigText("$text\n\n$v").setSummaryText("Sakinati · سكينتي"))
         }
