@@ -84,6 +84,7 @@ class MainActivity : Activity() {
             else @Suppress("DEPRECATION") lm.requestSingleUpdate(provider, { done(it) }, mainLooper)
         }
     }
+    private fun pdfFile(n: String): java.io.File? { val d = java.io.File(filesDir, "pdf"); val f = java.io.File(d, n); return f.takeIf { it.canonicalPath.startsWith(d.canonicalPath + java.io.File.separator) && it.exists() } }
     override fun onDestroy() { QuranAudio.stop(); runCatching { tts?.shutdown() }; super.onDestroy() }
     @Deprecated("") override fun onBackPressed() { if (web.canGoBack()) web.goBack() else super.onBackPressed() }
 
@@ -102,6 +103,20 @@ class MainActivity : Activity() {
     /** Choisir le son de l'adhan (un fichier adhan téléchargé ou une sonnerie du téléphone). */
     @Deprecated("") override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         if (req == 5) { val u = data?.data; fileCb?.onReceiveValue(if (res == RESULT_OK && u != null) arrayOf(u) else null); fileCb = null; return }
+        if (req == 40) {
+            val u = data?.data
+            if (res == RESULT_OK && u != null) Thread {
+                runCatching {
+                    var name = "livre.pdf"
+                    contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) name = c.getString(0) ?: name }
+                    name = name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").take(80).let { if (it.lowercase().endsWith(".pdf")) it else "$it.pdf" }
+                    val d = java.io.File(filesDir, "pdf").apply { mkdirs() }
+                    contentResolver.openInputStream(u)?.use { i -> java.io.File(d, name).outputStream().use { o -> i.copyTo(o) } }
+                    runOnUiThread { web.evaluateJavascript("window.onPdfAdded&&onPdfAdded()", null) }
+                }
+            }.start()
+            return
+        }
         if (req in 30..34) {
             val u = data?.data
             if (res == RESULT_OK && u != null) {
@@ -136,9 +151,33 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setClipRec(r: String) { if (r.matches(Regex("[A-Za-z0-9_.-]{3,60}"))) { Store.setClipRec(this@MainActivity, r); QuranAudio.prefetchClips(this@MainActivity) } }
         @JavascriptInterface fun getClipRec(): String = Store.clipRec(this@MainActivity)
         @JavascriptInterface fun setQadaLeft(n: Int) { val ch = Store.qadaLeft(this@MainActivity) != n; Store.setQadaLeft(this@MainActivity, n); if (ch) Scheduler.scheduleNext(this@MainActivity) }
+        @JavascriptInterface fun stopSpeak() = runOnUiThread { runCatching { tts?.stop() } }
+        /** Livres PDF : copiés dans l'espace privé de l'app, affichés page par page (PdfRenderer, sans Internet). */
+        @JavascriptInterface fun pickPdf() = runOnUiThread { runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf"), 40) } }
+        @JavascriptInterface fun pdfList(): String { val d = java.io.File(filesDir, "pdf"); val a = org.json.JSONArray(); d.listFiles()?.sortedBy { it.name }?.forEach { a.put(it.name) }; return a.toString() }
+        @JavascriptInterface fun pdfDelete(n: String) { pdfFile(n)?.delete() }
+        @JavascriptInterface fun pdfPage(n: String, page: Int, width: Int): String = runCatching {
+            val f = pdfFile(n) ?: return ""
+            android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                android.graphics.pdf.PdfRenderer(fd).use { r ->
+                    val p = page.coerceIn(0, r.pageCount - 1)
+                    r.openPage(p).use { pg ->
+                        val w = width.coerceIn(300, 1600); val h = (w.toFloat() * pg.height / pg.width).toInt().coerceAtMost(4000)
+                        val bm = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888); bm.eraseColor(android.graphics.Color.WHITE)
+                        pg.render(bm, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        val out = java.io.ByteArrayOutputStream(); bm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out); bm.recycle()
+                        org.json.JSONObject().put("n", r.pageCount).put("img", android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)).toString()
+                    }
+                }
+            }
+        }.getOrDefault("")
         @JavascriptInterface fun speakLang(t: String, lang: String) = runOnUiThread {
             val loc = when (lang) { "fr" -> java.util.Locale.FRENCH; "en" -> java.util.Locale.ENGLISH; else -> java.util.Locale("ar") }
-            val go = { val e = tts; if (e != null) { if (e.isSpeaking) e.stop() else { e.language = loc; e.setSpeechRate(0.9f); e.speak(t.take(3900), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "lire") } } }
+            val go = { val e = tts; if (e != null) { if (e.isSpeaking) e.stop() else { e.language = loc; e.setSpeechRate(0.9f)
+                e.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() { override fun onStart(id: String?) {}
+                    override fun onDone(id: String?) { runOnUiThread { web.evaluateJavascript("window.onTtsDone&&onTtsDone()", null) } }
+                    @Deprecated("") override fun onError(id: String?) {} })
+                e.speak(t.take(3900), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "lire") } } }
             if (tts == null) tts = android.speech.tts.TextToSpeech(this@MainActivity) { st -> ttsOk = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsOk) go() } else if (ttsOk) go()
         }
         @JavascriptInterface fun speak(t: String) = runOnUiThread {
