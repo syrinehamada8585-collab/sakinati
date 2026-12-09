@@ -11,7 +11,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
+      - name: Clé de signature fixe
+        env: { KS_B64: '${{ secrets.KS_B64 }}' }
+        run: if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > sakinati.jks; echo "clé fixe utilisée"; else echo "ATTENTION : pas de clé fixe"; fi
       - run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace
+        env: { KS_PW: '${{ secrets.KS_PW }}' }
       - run: cp app/build/outputs/apk/debug/app-debug.apk Sakinati.apk
       - uses: actions/upload-artifact@v4
         with: { name: Sakinati-apk, path: Sakinati.apk }

@@ -52,6 +52,8 @@ object Store {
     /** Jours avant le prochain Ramadan (donnés par la page, qui connaît le calendrier hégirien). */
     fun ramadanDays(c: Context): Int { val t = sp(c).getLong("ramstart", 0L); if (t <= 0) return -1; return ((t - System.currentTimeMillis()) / 86400000L).toInt() }
     fun setRamadanStart(c: Context, t: Long) = sp(c).edit().putLong("ramstart", t).apply()
+    fun lang(c: Context) = sp(c).getString("lang", "fr") ?: "fr"
+    fun setLang(c: Context, v: String) { if (v in setOf("fr", "en", "ar", "tr", "id", "ur")) sp(c).edit().putString("lang", v).apply() }
     fun style(c: Context) = sp(c).getString("nstyle", "riche") ?: "riche"
     fun setStyle(c: Context, v: String) = sp(c).edit().putString("nstyle", v).apply()
     fun asr(c: Context) = sp(c).getInt("asr", 1)

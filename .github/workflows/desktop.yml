@@ -24,7 +24,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p desktop/www/sons
-          cp app/src/main/assets/index.html app/src/main/assets/quran.json app/src/main/assets/books.json desktop/www/
+          cp app/src/main/assets/index.html app/src/main/assets/quran.json app/src/main/assets/books.json desktop/www/ && cp -r app/src/main/assets/t desktop/www/
           cp app/src/main/res/raw/*.wav desktop/www/sons/
           cp desktop/res/icon.png desktop/www/
       - name: Construire

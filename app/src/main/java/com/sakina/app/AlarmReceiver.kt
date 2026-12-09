@@ -14,16 +14,17 @@ class AlarmReceiver : BroadcastReceiver() {
         val kind = i.getStringExtra("kind") ?: return; val idx = i.getIntExtra("idx", 0)
         if (kind == "dua") { showDua(c, idx); Scheduler.scheduleNext(c); return }
         val fr = Store.NAMES_FR.getOrElse(idx) { "" }; val ar = Store.NAMES_AR.getOrElse(idx) { "" }
+        val pn = Tx.prayer(c, idx); fun t(k: String, d: String) = Tx.t(c, k) ?: d
         val (title, text, ch) = when (kind) {
-            "before" -> Triple("🕌 $fr dans 15 min", ar, "doux")
-            "adhan" -> Triple("🕌 $fr · $ar", "C'est l'heure de la prière", "adhan")
-            "adhkarM" -> Triple("☀️ Adhkar du matin", "5 minutes pour votre cœur", "doux")
-            "adhkarE" -> Triple("🌙 Adhkar du soir", "5 minutes pour votre cœur", "doux")
-            "occ" -> runCatching { val o = org.json.JSONArray(Store.occasions(c)).getJSONObject(idx); Triple(o.getString("title"), o.getString("body"), "doux") }.getOrElse { Triple("📅 Sakinati", "Une occasion approche", "doux") }
-            "eau" -> Triple("💧 Un verre d'eau", WATER[Math.floorMod(idx, WATER.size)], "doux")
-            "tasbih" -> Triple("📿 Un moment de tasbih", TASBIH[Math.floorMod(idx, TASBIH.size)], "doux")
-            "qada" -> Triple("🌙 Jeûne à rattraper : ${Store.qadaLeft(c)} jour(s)", QADA[Math.floorMod(idx, QADA.size)] + (Store.ramadanDays(c).let { if (it in 1..400) "\nRamadan dans $it jours." else "" }), "doux")
-            else -> Triple("📖 Coran : votre page du jour", "Continuez votre khatma", "doux")
+            "before" -> Triple("🕌 " + t("before", "%p dans 15 min").replace("%p", pn), ar, "doux")
+            "adhan" -> Triple("🕌 $pn · $ar", t("now", "C'est l'heure de la prière"), "adhan")
+            "adhkarM" -> Triple(t("adM", "☀️ Adhkar du matin"), t("heart", "5 minutes pour votre cœur"), "doux")
+            "adhkarE" -> Triple(t("adE", "🌙 Adhkar du soir"), t("heart", "5 minutes pour votre cœur"), "doux")
+            "occ" -> runCatching { val o = org.json.JSONArray(Store.occasions(c)).getJSONObject(idx); Triple(o.getString("title"), o.getString("body"), "doux") }.getOrElse { Triple("📅 Sakinati", t("occ", "Une occasion approche"), "doux") }
+            "eau" -> Triple(t("eau", "💧 Un verre d'eau"), Tx.t(c, "eauB") ?: WATER[Math.floorMod(idx, WATER.size)], "doux")
+            "tasbih" -> Triple(t("tasb", "📿 Un moment de tasbih"), Tx.t(c, "tasbB") ?: TASBIH[Math.floorMod(idx, TASBIH.size)], "doux")
+            "qada" -> Triple(t("qada", "🌙 Jeûne à rattraper : %n jour(s)").replace("%n", Store.qadaLeft(c).toString()), (Tx.t(c, "qadaB") ?: QADA[Math.floorMod(idx, QADA.size)]) + (Store.ramadanDays(c).let { if (it in 1..400) "\n" + t("ram", "Ramadan dans %n jours.").replace("%n", it.toString()) else "" }), "doux")
+            else -> Triple(t("quran", "📖 Coran : votre page du jour"), t("khatma", "Continuez votre khatma"), "doux")
         }
         val typ = when (kind) { "eau" -> "eau"; "tasbih" -> "tasbih"; "qada" -> "qada"; else -> null }
         val say = if (!Store.on(c, "voice", true)) null else when (kind) {
