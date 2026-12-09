@@ -33,6 +33,21 @@ class AdhanService : Service() {
             .setContentText(if (i?.hasExtra("snd") == true) "Rappel" else "Adhan").addAction(Notification.Action.Builder(null, "Arrêter", stop).build()).setOngoing(true).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(5, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(5, n)
         sayText = i?.getStringExtra("say")?.take(300)
+        // Suivre le mode du téléphone : silencieux = aucun son, vibreur = vibration seule (sauf si « sonner même en silencieux » est activé).
+        if (!Store.alarmMode(this)) {
+            val am = getSystemService(android.media.AudioManager::class.java)
+            when (am?.ringerMode) {
+                android.media.AudioManager.RINGER_MODE_SILENT -> { stopAll(); return START_NOT_STICKY }
+                android.media.AudioManager.RINGER_MODE_VIBRATE -> {
+                    runCatching {
+                        val v = if (Build.VERSION.SDK_INT >= 31) getSystemService(android.os.VibratorManager::class.java).defaultVibrator else @Suppress("DEPRECATION") getSystemService(android.os.Vibrator::class.java)
+                        v.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400, 200, 400), -1))
+                    }
+                    stopAll(); return START_NOT_STICKY
+                }
+                else -> {}
+            }
+        }
         try {
             val snd = i?.getStringExtra("snd")
             val sndUri: Uri? = snd?.let { resolveSound(this, it) }

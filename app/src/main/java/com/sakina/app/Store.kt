@@ -43,7 +43,7 @@ object Store {
     fun qadaLeft(c: Context) = sp(c).getInt("qadaleft", 0)
     fun setQadaLeft(c: Context, n: Int) = sp(c).edit().putInt("qadaleft", n.coerceIn(0, 200)).apply()
     /** Rappels joués comme un réveil (volume du réveil, même en mode silencieux). Activé par défaut. */
-    fun alarmMode(c: Context) = sp(c).getBoolean("alarmmode", true)
+    fun alarmMode(c: Context) = sp(c).getBoolean("alarmmode", false)
     fun setAlarmMode(c: Context, v: Boolean) = sp(c).edit().putBoolean("alarmmode", v).apply()
     fun occasions(c: Context) = sp(c).getString("occ", "[]") ?: "[]"
     fun setOccasions(c: Context, v: String) = sp(c).edit().putString("occ", v).apply()
