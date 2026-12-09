@@ -37,7 +37,30 @@ class MainActivity : Activity() {
     }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("hash")?.takeIf { it.isNotEmpty() }?.let { web.loadUrl("file:///android_asset/index.html$it") } }
-    override fun onResume() { super.onResume(); Scheduler.scheduleNext(this) }
+    override fun onResume() { super.onResume(); Scheduler.scheduleNext(this); freshLocation() }
+
+    /** À chaque ouverture : position GPS fraîche, puis l'application recalcule tout (horaires, qibla, méthode du pays). */
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun freshLocation() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
+        val lm = getSystemService(android.location.LocationManager::class.java) ?: return
+        val provider = listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.FUSED_PROVIDER)
+            .firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) } ?: return
+        val done: (android.location.Location?) -> Unit = { loc ->
+            if (loc != null) {
+                getSharedPreferences("sakina", MODE_PRIVATE).edit().putFloat("lat", loc.latitude.toFloat()).putFloat("lng", loc.longitude.toFloat()).apply()
+                Thread {
+                    val p = Store.refreshLocation(this)
+                    val js = org.json.JSONObject().put("lat", loc.latitude).put("lng", loc.longitude).put("cc", p.country ?: "").put("city", p.city).toString()
+                    runOnUiThread { web.evaluateJavascript("window.onPlace&&window.onPlace($js)", null); Scheduler.scheduleNext(this) }
+                }.start()
+            }
+        }
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 30) lm.getCurrentLocation(provider, null, mainExecutor) { done(it) }
+            else @Suppress("DEPRECATION") lm.requestSingleUpdate(provider, { done(it) }, mainLooper)
+        }
+    }
     override fun onDestroy() { QuranAudio.stop(); super.onDestroy() }
     @Deprecated("") override fun onBackPressed() { if (web.canGoBack()) web.goBack() else super.onBackPressed() }
 
@@ -71,6 +94,17 @@ class MainActivity : Activity() {
             startActivityForResult(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Adhan"), 10 + k)
+        }
+        @JavascriptInterface fun setSound(type: String, name: String) = Store.setSound(this@MainActivity, type, name)
+        @JavascriptInterface fun getSound(type: String): String = Store.sound(this@MainActivity, type)
+        @JavascriptInterface fun setStyle(v: String) = Store.setStyle(this@MainActivity, v)
+        @JavascriptInterface fun getStyle(): String = Store.style(this@MainActivity)
+        @JavascriptInterface fun previewSound(name: String) = runOnUiThread {
+            val res = resources.getIdentifier(name, "raw", packageName)
+            if (res != 0) runCatching { android.media.MediaPlayer.create(this@MainActivity, res)?.apply { setOnCompletionListener { it.release() }; start() } }
+        }
+        @JavascriptInterface fun testNotif() = runOnUiThread {
+            sendBroadcast(Intent(this@MainActivity, AlarmReceiver::class.java).putExtra("kind", "before").putExtra("idx", 2))
         }
         @JavascriptInterface fun setAdhan(on: Boolean) = Store.setAdhan(this@MainActivity, on)
         @JavascriptInterface fun isAndroid() = true

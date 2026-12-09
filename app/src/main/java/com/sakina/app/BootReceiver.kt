@@ -6,5 +6,6 @@ import android.content.Intent
 
 /** Après un redémarrage, un changement d'heure ou de fuseau (voyage) : on reprogramme tout. */
 class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { Scheduler.scheduleNext(c) }
+    private val OK = setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED, "android.intent.action.LOCKED_BOOT_COMPLETED")
+    override fun onReceive(c: Context, i: Intent) { if (i.action in OK) Scheduler.scheduleNext(c) }
 }

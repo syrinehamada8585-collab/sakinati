@@ -43,33 +43,48 @@ class AlarmReceiver : BroadcastReceiver() {
     /** Doua affichée en entier sur l'écran (aussi sur l'écran de verrouillage). */
     private fun showDua(c: Context, idx: Int) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (nm.getNotificationChannel("dua") == null) {
-            val soft = android.net.Uri.parse("android.resource://" + c.packageName + "/" + R.raw.doux)
-            val aa = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build()
-            nm.createNotificationChannel(NotificationChannel("dua", "Doua du jour", NotificationManager.IMPORTANCE_HIGH).apply { setSound(soft, aa); lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
-        }
+        val duaCh = channelFor(c, Store.sound(c, "dua"))
         val (ar, fr) = DUAS[Math.floorMod(idx, DUAS.size)]
         val open = PendingIntent.getActivity(c, 2, Intent(c, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(c, "dua").setSmallIcon(R.drawable.ic_sakina).setContentTitle("🤲 $ar").setContentText(fr)
+        val n = Notification.Builder(c, duaCh).setSmallIcon(R.drawable.ic_sakina).setContentTitle("🤲 $ar").setContentText(fr)
             .setStyle(Notification.BigTextStyle().bigText("$ar\n\n$fr")).setContentIntent(open).setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC).build()
         runCatching { nm.notify(7000 + Math.floorMod(idx, 1000), n) }
     }
 
+    private val VERSES = arrayOf("فَإِنَّ مَعَ الْعُسْرِ يُسْرًا · 94:5", "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ · 13:28", "فَاذْكُرُونِي أَذْكُرْكُمْ · 2:152",
+        "وَاسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ · 2:45", "إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ · 29:45", "ادْعُونِي أَسْتَجِبْ لَكُمْ · 40:60")
+
+    /** Canal par son (le son d'un canal Android ne peut plus changer après sa création). */
+    fun channelFor(c: Context, snd: String): String {
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val id = "s_$snd"
+        if (nm.getNotificationChannel(id) == null) {
+            val res = c.resources.getIdentifier(snd, "raw", c.packageName).takeIf { it != 0 } ?: R.raw.doux
+            val uri = android.net.Uri.parse("android.resource://" + c.packageName + "/" + res)
+            val aa = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build()
+            nm.createNotificationChannel(NotificationChannel(id, "Sakinati · $snd", NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(uri, aa); vibrationPattern = longArrayOf(0, 120); enableVibration(true); lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
+        }
+        if (nm.getNotificationChannel("adhan") == null)
+            nm.createNotificationChannel(NotificationChannel("adhan", "Adhan", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) })
+        runCatching { nm.deleteNotificationChannel("rappels"); nm.deleteNotificationChannel("doux") }
+        return id
+    }
+
     private fun notify(c: Context, title: String, text: String, ch: String, hash: String) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (nm.getNotificationChannel("doux") == null) {
-            val soft = android.net.Uri.parse("android.resource://" + c.packageName + "/" + R.raw.doux)
-            val aa = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build()
-            nm.createNotificationChannel(NotificationChannel("doux", "Rappels (son doux)", NotificationManager.IMPORTANCE_HIGH).apply { setSound(soft, aa); vibrationPattern = longArrayOf(0, 120); enableVibration(true) })
-            nm.createNotificationChannel(NotificationChannel("adhan", "Adhan", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) })
-            runCatching { nm.deleteNotificationChannel("rappels") }
-        }
+        val type = when { title.contains("Adhkar") -> "adhkar"; title.contains("Coran") -> "quran"; else -> "rappel" }
+        val channel = if (ch == "adhan") { channelFor(c, "doux"); "adhan" } else channelFor(c, Store.sound(c, type))
         val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).putExtra("hash", hash),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(c, ch).setSmallIcon(R.drawable.ic_sakina).setContentTitle(title).setContentText(text)
-            .setContentIntent(open).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PUBLIC).build()
-        runCatching { nm.notify((System.currentTimeMillis() % 100000).toInt(), n) }
+        val nb = Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_sakina).setContentTitle(title).setContentText(text)
+            .setContentIntent(open).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PUBLIC).setColor(0xFF0E4A37.toInt())
+        if (Store.style(c) == "riche") {
+            val v = VERSES[(System.currentTimeMillis() / 3600000 % VERSES.size).toInt()]
+            nb.setStyle(Notification.BigTextStyle().bigText("$text\n\n$v").setSummaryText("Sakinati · سكينتي"))
+        }
+        runCatching { nm.notify((System.currentTimeMillis() % 100000).toInt(), nb.build()) }
     }
 
 }

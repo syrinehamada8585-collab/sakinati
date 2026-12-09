@@ -35,6 +35,11 @@ object Store {
         return Place(p.getFloat("lat", 36.8065f).toDouble(), p.getFloat("lng", 10.1815f).toDouble(), p.getString("cc", "TN"), p.getString("city", "Tunis") ?: "Tunis")
     }
     fun place(c: Context) = sp(c).let { Place(it.getFloat("lat", 36.8065f).toDouble(), it.getFloat("lng", 10.1815f).toDouble(), it.getString("cc", "TN"), it.getString("city", "Tunis") ?: "Tunis") }
+    /** Son propre à Sakinati pour chaque type de rappel : rappel, adhkar, quran, dua. */
+    fun sound(c: Context, type: String) = sp(c).getString("snd_$type", when (type) { "adhkar" -> "nour"; "quran" -> "carillon"; "dua" -> "cloche"; else -> "doux" }) ?: "doux"
+    fun setSound(c: Context, type: String, name: String) = sp(c).edit().putString("snd_$type", name).apply()
+    fun style(c: Context) = sp(c).getString("nstyle", "riche") ?: "riche"
+    fun setStyle(c: Context, v: String) = sp(c).edit().putString("nstyle", v).apply()
     fun asr(c: Context) = sp(c).getInt("asr", 1)
     fun adhanOn(c: Context) = sp(c).getBoolean("adhan", true)
     fun setAdhan(c: Context, on: Boolean) = sp(c).edit().putBoolean("adhan", on).apply()

@@ -18,7 +18,9 @@ object QuranAudio {
     private var token = 0
 
     private fun name(s: Int, a: Int) = "%03d%03d.mp3".format(s, a)
-    private fun file(c: Context, rec: String, s: Int, a: Int) = File(File(c.filesDir, "audio/$rec").apply { mkdirs() }, name(s, a))
+    private val RECS = setOf("Alafasy_128kbps", "Abdul_Basit_Murattal_192kbps", "Husary_128kbps", "Minshawy_Murattal_128kbps", "Maher_AlMuaiqly_64kbps")
+    private fun safe(rec: String) = if (rec in RECS) rec else "Alafasy_128kbps"
+    private fun file(c: Context, rec: String, s: Int, a: Int) = File(File(c.filesDir, "audio/${safe(rec)}").apply { mkdirs() }, name(s, a))
 
     fun cached(c: Context, rec: String, s: Int, a: Int) = file(c, rec, s, a).let { it.exists() && it.length() > 1000 }
 
@@ -26,7 +28,7 @@ object QuranAudio {
         val f = file(c, rec, s, a)
         if (f.exists() && f.length() > 1000) return f
         return try {
-            val con = URL("https://everyayah.com/data/$rec/${name(s, a)}").openConnection() as HttpURLConnection
+            val con = URL("https://everyayah.com/data/${safe(rec)}/${name(s, a)}").openConnection() as HttpURLConnection
             con.connectTimeout = 15000; con.readTimeout = 30000
             val tmp = File(f.path + ".part")
             con.inputStream.use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
@@ -36,6 +38,7 @@ object QuranAudio {
 
     /** Joue un verset ; cb(true) à la fin, cb(false) si impossible (pas d'Internet et pas encore téléchargé). */
     fun play(c: Context, rec: String, s: Int, a: Int, cb: (Boolean) -> Unit) {
+        if (s !in 1..114 || a < 1 || a > 286) { cb(false); return }
         val my = ++token; stopPlayer()
         io.execute {
             val f = download(c, rec, s, a)
@@ -59,6 +62,7 @@ object QuranAudio {
 
     /** Télécharge toute une sourate pour l'écoute hors ligne. */
     fun downloadSurah(c: Context, rec: String, s: Int, n: Int, progress: (Int) -> Unit) {
-        io.execute { for (a in 1..n) { download(c, rec, s, a); main.post { progress(a) } } }
+        if (s !in 1..114) return
+        io.execute { for (a in 1..n.coerceIn(1, 286)) { download(c, rec, s, a); main.post { progress(a) } } }
     }
 }
