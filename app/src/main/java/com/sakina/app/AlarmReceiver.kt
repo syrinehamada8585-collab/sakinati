@@ -19,9 +19,10 @@ class AlarmReceiver : BroadcastReceiver() {
             "adhan" -> Triple("🕌 $fr · $ar", "C'est l'heure de la prière", "adhan")
             "adhkarM" -> Triple("☀️ Adhkar du matin", "5 minutes pour votre cœur", "doux")
             "adhkarE" -> Triple("🌙 Adhkar du soir", "5 minutes pour votre cœur", "doux")
+            "qada" -> Triple("🌙 Jeûne à rattraper : ${Store.qadaLeft(c)} jour(s)", "Demain est un bon jour pour rattraper. Coche-le dans Sakinati une fois fait.", "doux")
             else -> Triple("📖 Coran : votre page du jour", "Continuez votre khatma", "doux")
         }
-        notify(c, title, text, ch, if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else "")
+        notify(c, title, text, ch, if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else "")
         if (kind == "adhan" && Store.adhanOn(c)) AdhanService.start(c, title, listOf(0, 2, 3, 4, 5).indexOf(idx))
         Scheduler.scheduleNext(c)
     }

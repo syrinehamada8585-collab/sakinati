@@ -59,7 +59,6 @@ class MainActivity : Activity() {
         askPermissions()
     }
 
-    override fun onDestroy() { runCatching { tts?.shutdown() }; super.onDestroy() }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("hash")?.takeIf { it.isNotEmpty() }?.let { web.loadUrl("file:///android_asset/index.html$it") } }
     override fun onResume() { super.onResume(); Scheduler.scheduleNext(this); freshLocation(); QuranAudio.prefetchClips(this) }
 
@@ -85,7 +84,7 @@ class MainActivity : Activity() {
             else @Suppress("DEPRECATION") lm.requestSingleUpdate(provider, { done(it) }, mainLooper)
         }
     }
-    override fun onDestroy() { QuranAudio.stop(); super.onDestroy() }
+    override fun onDestroy() { QuranAudio.stop(); runCatching { tts?.shutdown() }; super.onDestroy() }
     @Deprecated("") override fun onBackPressed() { if (web.canGoBack()) web.goBack() else super.onBackPressed() }
 
     private fun askPermissions() {
@@ -120,6 +119,10 @@ class MainActivity : Activity() {
 
     inner class Bridge {
         /** Lecture à voix haute d'une doua (voix arabe du téléphone). */
+        @JavascriptInterface fun setSpeed(v: Float) { QuranAudio.speed = v.coerceIn(0.5f, 1.5f) }
+        @JavascriptInterface fun setClipRec(r: String) { if (r.matches(Regex("[A-Za-z0-9_.-]{3,60}"))) { Store.setClipRec(this@MainActivity, r); QuranAudio.prefetchClips(this@MainActivity) } }
+        @JavascriptInterface fun getClipRec(): String = Store.clipRec(this@MainActivity)
+        @JavascriptInterface fun setQadaLeft(n: Int) { val ch = Store.qadaLeft(this@MainActivity) != n; Store.setQadaLeft(this@MainActivity, n); if (ch) Scheduler.scheduleNext(this@MainActivity) }
         @JavascriptInterface fun speak(t: String) = runOnUiThread {
             if (tts == null) tts = android.speech.tts.TextToSpeech(this@MainActivity) { st -> ttsOk = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsOk) speakNow(t) }
             else if (ttsOk) speakNow(t)

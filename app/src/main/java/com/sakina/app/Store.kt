@@ -38,6 +38,10 @@ object Store {
     /** Son propre à Sakinati pour chaque type de rappel : rappel, adhkar, quran, dua. */
     fun sound(c: Context, type: String) = sp(c).getString("snd_$type", when (type) { "adhkar" -> "nour"; "quran" -> "carillon"; "dua" -> "cloche"; else -> "doux" }) ?: "doux"
     fun setSound(c: Context, type: String, name: String) = sp(c).edit().putString("snd_$type", name).apply()
+    fun clipRec(c: Context) = sp(c).getString("cliprec", "Alafasy_128kbps") ?: "Alafasy_128kbps"
+    fun setClipRec(c: Context, v: String) = sp(c).edit().putString("cliprec", v).apply()
+    fun qadaLeft(c: Context) = sp(c).getInt("qadaleft", 0)
+    fun setQadaLeft(c: Context, n: Int) = sp(c).edit().putInt("qadaleft", n.coerceIn(0, 200)).apply()
     fun style(c: Context) = sp(c).getString("nstyle", "riche") ?: "riche"
     fun setStyle(c: Context, v: String) = sp(c).edit().putString("nstyle", v).apply()
     fun asr(c: Context) = sp(c).getInt("asr", 1)

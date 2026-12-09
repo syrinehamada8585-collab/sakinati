@@ -15,14 +15,15 @@ object QuranAudio {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var mp: MediaPlayer? = null
+    var speed = 1f
     private var token = 0
 
     private fun name(s: Int, a: Int) = "%03d%03d.mp3".format(s, a)
-    private val RECS = setOf("Alafasy_128kbps", "Abdul_Basit_Murattal_192kbps", "Husary_128kbps", "Minshawy_Murattal_128kbps", "Maher_AlMuaiqly_64kbps")
+    private val RECS = setOf("Alafasy_128kbps", "Abdul_Basit_Murattal_192kbps", "Abdul_Basit_Mujawwad_128kbps", "Husary_128kbps", "Husary_128kbps_Mujawwad", "Husary_Muallim_128kbps", "Minshawy_Murattal_128kbps", "Minshawy_Mujawwad_192kbps", "Maher_AlMuaiqly_64kbps", "Abdurrahmaan_As-Sudais_192kbps", "Saood_ash-Shuraym_128kbps", "Ghamadi_40kbps", "Abdullah_Basfar_192kbps", "Hudhaify_128kbps", "Muhammad_Ayyoub_128kbps", "Yasser_Ad-Dussary_128kbps", "Nasser_Alqatami_128kbps", "Abu_Bakr_Ash-Shaatree_128kbps", "Hani_Rifai_192kbps", "Muhammad_Jibreel_128kbps", "Fares_Abbad_64kbps", "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net")
     /** Sons de notification en récitation (Alafasy) : nom → sourate, verset. */
     val CLIPS = mapOf("coran_ala" to (13 to 28), "coran_sakina" to (48 to 4), "coran_basmala" to (1 to 1), "coran_ikhlas" to (112 to 1))
-    fun clipFile(c: Context, name: String): File? = CLIPS[name]?.let { (s, a) -> file(c, "Alafasy_128kbps", s, a).takeIf { it.exists() && it.length() > 1000 } }
-    fun prefetchClips(c: Context) = io.execute { for ((s, a) in CLIPS.values) download(c, "Alafasy_128kbps", s, a) }
+    fun clipFile(c: Context, name: String): File? = CLIPS[name]?.let { (s, a) -> file(c, Store.clipRec(c), s, a).takeIf { it.exists() && it.length() > 1000 } }
+    fun prefetchClips(c: Context) = io.execute { val r = Store.clipRec(c); for ((s, a) in CLIPS.values) download(c, r, s, a) }
     private fun safe(rec: String) = if (rec in RECS) rec else "Alafasy_128kbps"
     private fun file(c: Context, rec: String, s: Int, a: Int) = File(File(c.filesDir, "audio/${safe(rec)}").apply { mkdirs() }, name(s, a))
 
@@ -52,7 +53,7 @@ object QuranAudio {
                 try {
                     mp = MediaPlayer().apply {
                         setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                        setDataSource(f.path); setOnCompletionListener { if (my == token) cb(true) }; prepare(); start()
+                        setDataSource(f.path); setOnCompletionListener { if (my == token) cb(true) }; prepare(); runCatching { if (speed != 1f) playbackParams = playbackParams.setSpeed(speed) }; start()
                     }
                     // Télécharge les versets suivants à l'avance.
                     io.execute { for (k in 1..3) download(c, rec, s, a + k) }
