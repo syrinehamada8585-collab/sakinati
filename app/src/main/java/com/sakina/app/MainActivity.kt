@@ -127,7 +127,7 @@ class MainActivity : Activity() {
                 out.put(org.json.JSONObject().put("t", o.getLong("t")).put("title", o.getString("title").take(80)).put("body", o.getString("body").take(160))) } }
             Store.setOccasions(this@MainActivity, out.toString()); Scheduler.scheduleNext(this@MainActivity)
         }
-        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih") { Store.setOn(this@MainActivity, k, v); Scheduler.scheduleNext(this@MainActivity) } }
+        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice") { Store.setOn(this@MainActivity, k, v); Scheduler.scheduleNext(this@MainActivity) } }
         @JavascriptInterface fun getOn(k: String): Boolean = Store.on(this@MainActivity, k, true)
         @JavascriptInterface fun setRamadanStart(t: Double) { Store.setRamadanStart(this@MainActivity, t.toLong()) }
         @JavascriptInterface fun setAlarmMode(v: Boolean) = Store.setAlarmMode(this@MainActivity, v)
@@ -136,6 +136,11 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setClipRec(r: String) { if (r.matches(Regex("[A-Za-z0-9_.-]{3,60}"))) { Store.setClipRec(this@MainActivity, r); QuranAudio.prefetchClips(this@MainActivity) } }
         @JavascriptInterface fun getClipRec(): String = Store.clipRec(this@MainActivity)
         @JavascriptInterface fun setQadaLeft(n: Int) { val ch = Store.qadaLeft(this@MainActivity) != n; Store.setQadaLeft(this@MainActivity, n); if (ch) Scheduler.scheduleNext(this@MainActivity) }
+        @JavascriptInterface fun speakLang(t: String, lang: String) = runOnUiThread {
+            val loc = when (lang) { "fr" -> java.util.Locale.FRENCH; "en" -> java.util.Locale.ENGLISH; else -> java.util.Locale("ar") }
+            val go = { val e = tts; if (e != null) { if (e.isSpeaking) e.stop() else { e.language = loc; e.setSpeechRate(0.9f); e.speak(t.take(3900), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "lire") } } }
+            if (tts == null) tts = android.speech.tts.TextToSpeech(this@MainActivity) { st -> ttsOk = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsOk) go() } else if (ttsOk) go()
+        }
         @JavascriptInterface fun speak(t: String) = runOnUiThread {
             if (tts == null) tts = android.speech.tts.TextToSpeech(this@MainActivity) { st -> ttsOk = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsOk) speakNow(t) }
             else if (ttsOk) speakNow(t)

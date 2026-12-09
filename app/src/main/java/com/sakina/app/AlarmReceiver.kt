@@ -26,7 +26,17 @@ class AlarmReceiver : BroadcastReceiver() {
             else -> Triple("📖 Coran : votre page du jour", "Continuez votre khatma", "doux")
         }
         val typ = when (kind) { "eau" -> "eau"; "tasbih" -> "tasbih"; "qada" -> "qada"; else -> null }
-        notify(c, title, text, ch, (if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else if (kind == "occ") "#occ" else if (kind == "tasbih") "#tasbih" else if (kind == "qada") "#qada" else ""), typ)
+        val say = if (!Store.on(c, "voice", true)) null else when (kind) {
+            "before" -> "بقيت ربع ساعة على صلاة $ar، استعدّ بالوضوء"
+            "adhkarM" -> "حان وقت أذكار الصباح، خمس دقائق لقلبك"
+            "adhkarE" -> "حان وقت أذكار المساء، خمس دقائق لقلبك"
+            "quran" -> "حان وقت وردك من القرآن الكريم"
+            "eau" -> "بسم الله، اشرب كوبًا من الماء"
+            "tasbih" -> "سبحان الله وبحمده، سبحان الله العظيم"
+            "qada" -> "تذكير بقضاء الصيام، يسّر الله لك"
+            "occ" -> "مناسبة إسلامية غدًا، استعدّ لها"
+            else -> null }
+        notify(c, title, text, ch, (if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else if (kind == "occ") "#occ" else if (kind == "tasbih") "#tasbih" else if (kind == "qada") "#qada" else ""), typ, say)
         if (kind == "adhan" && Store.adhanOn(c)) AdhanService.start(c, title, listOf(0, 2, 3, 4, 5).indexOf(idx))
         Scheduler.scheduleNext(c)
     }
@@ -91,7 +101,7 @@ class AlarmReceiver : BroadcastReceiver() {
         return id
     }
 
-    private fun notify(c: Context, title: String, text: String, ch: String, hash: String, t: String? = null) {
+    private fun notify(c: Context, title: String, text: String, ch: String, hash: String, t: String? = null, say: String? = null) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val type = t ?: when { title.contains("Adhkar") -> "adhkar"; title.contains("Coran") -> "quran"; else -> "rappel" }
         val snd = Store.sound(c, type)
@@ -99,7 +109,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val channel = when { ch == "adhan" -> { channelFor(c, "doux"); "adhan" }
             viaPlayer -> { channelFor(c, "doux"); silentChannel(c) }
             else -> channelFor(c, snd) }
-        if (viaPlayer) AdhanService.startSound(c, title, snd)
+        if (viaPlayer) AdhanService.startSound(c, title, snd, say)
         val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).putExtra("hash", hash),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val nb = Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_sakina).setContentTitle(title).setContentText(text)

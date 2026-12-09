@@ -18,6 +18,8 @@ import android.os.IBinder
 /** Joue l'adhan en entier (service au premier plan) ; bouton « Arrêter » dans la notification. */
 class AdhanService : Service() {
     private var mp: MediaPlayer? = null
+    private var tts: android.speech.tts.TextToSpeech? = null
+    private var sayText: String? = null
     override fun onBind(i: Intent?): IBinder? = null
 
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
@@ -30,6 +32,7 @@ class AdhanService : Service() {
         val n = Notification.Builder(this, "adhan_play").setSmallIcon(R.drawable.ic_sakina).setContentTitle(title)
             .setContentText(if (i?.hasExtra("snd") == true) "Rappel" else "Adhan").addAction(Notification.Action.Builder(null, "Arrêter", stop).build()).setOngoing(true).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(5, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(5, n)
+        sayText = i?.getStringExtra("say")?.take(300)
         try {
             val snd = i?.getStringExtra("snd")
             val sndUri: Uri? = snd?.let { resolveSound(this, it) }
@@ -37,13 +40,32 @@ class AdhanService : Service() {
             val uri: Uri = if (sndUri != null) sndUri else if (fp != null) Uri.fromFile(fp) else (if (k >= 0) Store.adhanUriFor(this, k) else Store.adhanUri(this))?.let { Uri.parse(it) } ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             mp = MediaPlayer().apply {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(if ((fp != null || sndUri != null) && !Store.alarmMode(this@AdhanService)) AudioAttributes.USAGE_NOTIFICATION else AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                setDataSource(this@AdhanService, uri); setOnCompletionListener { stopAll() }; prepare(); start()
+                setDataSource(this@AdhanService, uri); setOnCompletionListener { if (sayText != null) speak() else stopAll() }; prepare(); start()
             }
             android.os.Handler(mainLooper).postDelayed({ stopAll() }, if (snd == "reveil") 12000L else if (sndUri != null) 60000L else 240000L)
-        } catch (e: Exception) { stopAll() }
+        } catch (e: Exception) { if (sayText != null) speak() else stopAll() }
         return START_NOT_STICKY
     }
-    private fun stopAll() { runCatching { mp?.stop(); mp?.release() }; mp = null; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+    /** Annonce vocale en arabe après le son (ex. « حان الآن موعد صلاة العصر »). */
+    private fun speak() {
+        val t = sayText ?: return stopAll(); sayText = null
+        runCatching { mp?.release() }; mp = null
+        tts = android.speech.tts.TextToSpeech(this) { st ->
+            val e = tts
+            if (st != android.speech.tts.TextToSpeech.SUCCESS || e == null) { stopAll(); return@TextToSpeech }
+            val r = e.setLanguage(java.util.Locale("ar"))
+            if (r < 0) { stopAll(); return@TextToSpeech }
+            e.setAudioAttributes(AudioAttributes.Builder().setUsage(if (Store.alarmMode(this)) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            e.setSpeechRate(0.85f)
+            e.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                override fun onStart(id: String?) {}
+                override fun onDone(id: String?) { android.os.Handler(mainLooper).post { stopAll() } }
+                @Deprecated("") override fun onError(id: String?) { android.os.Handler(mainLooper).post { stopAll() } }
+            })
+            e.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "rappel")
+        }
+    }
+    private fun stopAll() { runCatching { mp?.stop(); mp?.release() }; mp = null; runCatching { tts?.shutdown() }; tts = null; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
 
     companion object {
         /** Son d'un rappel : nom interne (doux, cloche…, coran_*, reveil) résolu ici, jamais une adresse venue d'ailleurs. */
@@ -52,7 +74,7 @@ class AdhanService : Service() {
             s.startsWith("coran_") -> QuranAudio.clipFile(c, s)?.let { Uri.fromFile(it) } ?: resolveSound(c, "doux")
             else -> c.resources.getIdentifier(s, "raw", c.packageName).takeIf { it != 0 }?.let { Uri.parse("android.resource://${c.packageName}/$it") }
         }
-        fun startSound(c: Context, title: String, snd: String) = runCatching { c.startForegroundService(Intent(c, AdhanService::class.java).putExtra("title", title).putExtra("snd", snd)) }
+        fun startSound(c: Context, title: String, snd: String, say: String? = null) = runCatching { c.startForegroundService(Intent(c, AdhanService::class.java).putExtra("title", title).putExtra("snd", snd).apply { if (say != null) putExtra("say", say) }) }
         fun startFile(c: Context, title: String, path: String) = runCatching { c.startForegroundService(Intent(c, AdhanService::class.java).putExtra("title", title).putExtra("file", path)) }
         fun start(c: Context, title: String, k: Int = -1) = runCatching { c.startForegroundService(Intent(c, AdhanService::class.java).putExtra("title", title).putExtra("k", k)) }
     }
