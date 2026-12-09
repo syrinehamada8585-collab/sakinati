@@ -1,0 +1,66 @@
+{
+  "name": "sakinati",
+  "productName": "Sakinati",
+  "version": "2.5.0",
+  "description": "Sakinati · سكينتي — prières, Coran, adhkar, sans publicité",
+  "author": {
+    "name": "Sakinati",
+    "email": "sakinati@users.noreply.github.com"
+  },
+  "main": "main.js",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.sakinati.desktop",
+    "productName": "Sakinati",
+    "files": [
+      "main.js",
+      "preload.js",
+      "www/**/*",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Sakinati-Windows-${arch}-${version}-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Sakinati"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.lifestyle",
+      "artifactName": "Sakinati-Mac-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icon.png",
+      "category": "Utility",
+      "artifactName": "Sakinati-Linux-${version}.${ext}"
+    }
+  },
+  "homepage": "https://github.com/syrinehamada8585-collab/sakinati"
+}
