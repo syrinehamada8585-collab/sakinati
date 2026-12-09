@@ -60,6 +60,7 @@ class MainActivity : Activity() {
     }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("hash")?.takeIf { it.isNotEmpty() }?.let { web.loadUrl("file:///android_asset/index.html$it") } }
+    override fun onPause() { super.onPause(); stopPreview() }
     override fun onResume() { super.onResume(); Scheduler.scheduleNext(this); freshLocation(); QuranAudio.prefetchClips(this) }
 
     /** À chaque ouverture : position GPS fraîche, puis l'application recalcule tout (horaires, qibla, méthode du pays). */
@@ -84,8 +85,15 @@ class MainActivity : Activity() {
             else @Suppress("DEPRECATION") lm.requestSingleUpdate(provider, { done(it) }, mainLooper)
         }
     }
+    private var prevMp: android.media.MediaPlayer? = null
+    private var prevName: String? = null
+    private fun stopPreview() {
+        val wasAlarm = prevName == "reveil"
+        runCatching { prevMp?.stop() }; runCatching { prevMp?.release() }; prevMp = null; prevName = null
+        if (wasAlarm) runCatching { startService(Intent(this, AdhanService::class.java).setAction("STOP")) }
+    }
     private fun pdfFile(n: String): java.io.File? { val d = java.io.File(filesDir, "pdf"); val f = java.io.File(d, n); return f.takeIf { it.canonicalPath.startsWith(d.canonicalPath + java.io.File.separator) && it.exists() } }
-    override fun onDestroy() { QuranAudio.stop(); runCatching { tts?.shutdown() }; super.onDestroy() }
+    override fun onDestroy() { stopPreview(); QuranAudio.stop(); runCatching { tts?.shutdown() }; super.onDestroy() }
     @Deprecated("") override fun onBackPressed() { if (web.canGoBack()) web.goBack() else super.onBackPressed() }
 
     private fun askPermissions() {
@@ -226,13 +234,18 @@ class MainActivity : Activity() {
         @JavascriptInterface fun getSound(type: String): String = Store.sound(this@MainActivity, type)
         @JavascriptInterface fun setStyle(v: String) = Store.setStyle(this@MainActivity, v)
         @JavascriptInterface fun getStyle(): String = Store.style(this@MainActivity)
+        /** Aperçu d'un son : un seul à la fois (le précédent s'arrête). L'arrêt d'un son en cours passe par stopPreviewSound. */
         @JavascriptInterface fun previewSound(name: String) = runOnUiThread {
+            stopPreview()
+            prevName = name
             if (name == "reveil") { AdhanService.startSound(this@MainActivity, "Aperçu", "reveil"); return@runOnUiThread }
-            QuranAudio.clipFile(this@MainActivity, name)?.let { f -> runCatching { android.media.MediaPlayer().apply { setDataSource(f.path); setOnCompletionListener { it.release() }; prepare(); start() } }; return@runOnUiThread }
-            if (name.startsWith("coran_")) { android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la récitation… (Internet une seule fois)", android.widget.Toast.LENGTH_LONG).show(); QuranAudio.prefetchClips(this@MainActivity); return@runOnUiThread }
+            val done: (android.media.MediaPlayer) -> Unit = { mp -> runCatching { mp.release() }; if (prevMp === mp) { prevMp = null; prevName = null }; web.evaluateJavascript("window.onPrevEnd&&onPrevEnd()", null) }
+            QuranAudio.clipFile(this@MainActivity, name)?.let { f -> runCatching { prevMp = android.media.MediaPlayer().apply { setDataSource(f.path); setOnCompletionListener { done(it) }; prepare(); start() } }; return@runOnUiThread }
+            if (name.startsWith("coran_")) { prevName = null; android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la récitation… (Internet une seule fois)", android.widget.Toast.LENGTH_LONG).show(); QuranAudio.prefetchClips(this@MainActivity); web.evaluateJavascript("window.onPrevEnd&&onPrevEnd()", null); return@runOnUiThread }
             val res = resources.getIdentifier(name, "raw", packageName)
-            if (res != 0) runCatching { android.media.MediaPlayer.create(this@MainActivity, res)?.apply { setOnCompletionListener { it.release() }; start() } }
+            if (res != 0) runCatching { prevMp = android.media.MediaPlayer.create(this@MainActivity, res)?.apply { setOnCompletionListener { done(it) }; start() } }
         }
+        @JavascriptInterface fun stopPreviewSound() = runOnUiThread { stopPreview() }
         @JavascriptInterface fun testNotif() = runOnUiThread {
             sendBroadcast(Intent(this@MainActivity, AlarmReceiver::class.java).putExtra("kind", "before").putExtra("idx", 2))
         }

@@ -1211,8 +1211,10 @@ document.addEventListener('click',async e=>{const r=e.target.closest('[data-res]
   const af=e.target.closest('[data-adhf]');if(af){try{AND.chooseAdhanFile(+af.dataset.adhf)}catch(err){}return}const ad=e.target.closest('[data-adh]');if(ad){try{AND.chooseAdhanFor(+ad.dataset.adh)}catch(err){}return}});
 $('#qs').addEventListener('input',e=>{clearTimeout(window.__qs);window.__qs=setTimeout(()=>qSearch(e.target.value),300)});
 $('#ramC').addEventListener('change',e=>{const x=e.target.dataset.rm;if(!x)return;const rs=store.get('ramd',{}),k=todayKey();rs[k]=rs[k]||{};rs[k][x]=e.target.checked;store.set('ramd',rs);renderRamMode()});
-document.addEventListener('change',e=>{const s=e.target.dataset&&e.target.dataset.snd;if(s){try{AND.setSound(s,e.target.value);AND.previewSound(e.target.value)}catch(err){}}});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-prev]');if(b){try{const s=document.querySelector('[data-snd="'+b.dataset.prev+'"]');AND.previewSound(s?s.value:AND.getSound(b.dataset.prev))}catch(err){}}});
+document.addEventListener('change',e=>{const s=e.target.dataset&&e.target.dataset.snd;if(s){try{AND.setSound(s,e.target.value);const b=document.querySelector('[data-prev="'+s+'"]');prevUI(null);if(b)prevUI(b);AND.previewSound(e.target.value)}catch(err){}}});
+function prevUI(b){const was=b&&b.classList.contains('playing');document.querySelectorAll('.playing').forEach(x=>{x.classList.remove('playing');const t=x.firstChild;if(t&&t.nodeType===3)t.textContent=t.textContent.replace('■','▶')});if(b&&!was){b.classList.add('playing');const t=b.firstChild;if(t&&t.nodeType===3)t.textContent=t.textContent.replace('▶','■')}}
+window.onPrevEnd=()=>prevUI(null);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-prev]');if(b){try{const s=document.querySelector('[data-snd="'+b.dataset.prev+'"]');if(b.classList.contains('playing')){prevUI(null);AND.stopPreviewSound();return}prevUI(b);AND.previewSound(s?s.value:AND.getSound(b.dataset.prev))}catch(err){}}});
 $('#nStyle').addEventListener('change',e=>{try{AND.setStyle(e.target.value)}catch(err){}});
 $('#nTest').addEventListener('click',()=>{try{AND.testNotif()}catch(err){}});$('#nTestP').addEventListener('click',()=>{const b=$('#nTestP');try{AND.testPrayer(10)}catch(err){}let n=10;b.disabled=true;const t=setInterval(()=>{n--;b.firstChild.textContent='⏳ '+n+' s';if(n<=0){clearInterval(t);b.disabled=false;b.firstChild.textContent=L().nTestP}},1000)});
 $('#qrX').addEventListener('click',closeQR);
@@ -1247,7 +1249,7 @@ $('#sAsr').addEventListener('change',e=>{S.asr=+e.target.value;store.set('asr',S
 ['cLat','cLng','cTz'].forEach(id=>$('#'+id).addEventListener('change',e=>{const k={cLat:'lat',cLng:'lng',cTz:'tz'}[id],v=parseFloat(e.target.value);if(!isNaN(v)){S.cust[k]=v;store.set('cust',S.cust);header();renderPray();renderQibla()}}));
 $('#offs').addEventListener('change',e=>{const i=e.target.dataset.off;if(i==null)return;S.offs[+i]=Math.max(-30,Math.min(30,parseInt(e.target.value)||0));store.set('offs',S.offs);renderPray()});
 
-androidPlace();try{$('#verTxt').textContent=AND?'Android 3.4':(window.sakinaDesktop?'Ordinateur 3.4':'Web')}catch(e){}if(AND){$('#andCard').classList.remove('hidden');$('#icsCard').classList.add('hidden')}else if(!window.claude){$('#icsCard').classList.add('hidden')}
+androidPlace();try{$('#verTxt').textContent=AND?'Android 3.4.1':(window.sakinaDesktop?'Ordinateur 3.4':'Web')}catch(e){}if(AND){$('#andCard').classList.remove('hidden');$('#icsCard').classList.add('hidden')}else if(!window.claude){$('#icsCard').classList.add('hidden')}
 if(S.lang==='auto'){S.langAuto=true;S.lang=detLang()}
 function qadaSync(){try{if(!AND||!AND.takeQadaDone)return;const j=JSON.parse(AND.takeQadaDone()||'{}');let f=+j.f||0,p=+j.p||0;if(f>0){const a=store.get('qfast',[]).slice().sort((x,y)=>x.d<y.d?-1:1);for(const x of a){if(f<=0)break;if(!x.ok){x.ok=true;x.od=todayKey();f--}}store.set('qfast',a)}if(p>0){const q=store.get('qada',[0,0,0,0,0,0]);for(let i=0;i<5&&p>0;i++){while(q[i]>0&&p>0){q[i]--;p--}}store.set('qada',q)}}catch(e){}}
 qadaSync();document.addEventListener('visibilitychange',()=>{if(!document.hidden){const b=JSON.stringify([store.get('qfast',[]),store.get('qada',[])]);qadaSync();if(b!==JSON.stringify([store.get('qfast',[]),store.get('qada',[])]))try{renderQada();renderHaid()}catch(e){}}});
@@ -1527,7 +1529,7 @@ document.addEventListener('change',e=>{const c=e.target.closest('[data-hdk]');if
 function alert0(m){const d=document.createElement('div');d.className='toast0';d.textContent=m;d.style.cssText='position:fixed;left:16px;right:16px;bottom:90px;z-index:99;background:#0e4a37;color:#fff;padding:14px 16px;border-radius:14px;line-height:1.6;box-shadow:0 6px 24px #0006';document.body.appendChild(d);setTimeout(()=>d.remove(),7000)}
 
 function restoTiles(){const p=place(),at=`/@${(+p.lat).toFixed(4)},${(+p.lng).toFixed(4)},14z`;return ['tn','dz','ma','eg','uaq','dubai','diy','kar','jakim','kemenag'].includes(S.meth)?[['https://www.google.com/maps/search/restaurant'+at,'🍽️',L().restoNear],['https://www.google.com/maps/search/restaurant+familial+sans+alcool'+at,'👨‍👩‍👧',L().restoFam]]:[['https://www.google.com/maps/search/restaurant+halal'+at,'🍽️',L().halal]]}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-prevraw]');if(b){try{AND.previewSound(b.dataset.prevraw)}catch(err){}}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-prevraw]');if(b){try{if(b.classList.contains('playing')){prevUI(null);AND.stopPreviewSound();return}prevUI(b);AND.previewSound(b.dataset.prevraw)}catch(err){}}});
 
 function bkDump(priv){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(priv&&/^salat:(haid|hd)/.test(k))continue;if(k&&k.indexOf('salat:')===0)o[k]=localStorage.getItem(k)}return JSON.stringify({app:'sakinati',v:1,date:new Date().toISOString(),data:o})}
 function bkName(){const d=new Date();return 'Sakinati-sauvegarde-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json'}
