@@ -26,6 +26,8 @@ object Scheduler {
             list += Ev(PrayerTimes.toMillis(day, t[0] + 0.5), "adhkarM", 0)   // 30 min après le Fajr
             list += Ev(PrayerTimes.toMillis(day, t[3] + 0.25), "adhkarE", 0)  // 15 min après le Asr
             list += Ev(PrayerTimes.toMillis(day, 20.0), "quran", 0)
+            list += Ev(PrayerTimes.toMillis(day, 10.0), "dua", day.get(Calendar.DAY_OF_YEAR) * 2)
+            list += Ev(PrayerTimes.toMillis(day, 21.5), "dua", day.get(Calendar.DAY_OF_YEAR) * 2 + 1)
         }
         return list.filter { it.at > System.currentTimeMillis() + 1000 }.sortedBy { it.at }
     }
