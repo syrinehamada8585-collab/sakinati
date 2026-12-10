@@ -83,6 +83,10 @@ object Store {
     fun adhanStyleFor(c: Context, k: Int) = sp(c).getString("adhanStyle_$k", null) ?: adhanStyle(c)
     fun setAdhanStyleFor(c: Context, k: Int, v: String) = sp(c).edit().putString("adhanStyle_$k", if (v in listOf("takbir", "full", "none")) v else "takbir").apply()
     /** Migration 4.5 : son des rappels de prière = « الله أكبر ». */
+    /** Mosquée favorite choisie : nom et minutes d'iqama après l'adhan (Fajr, Dhuhr, Asr, Maghrib, Isha). */
+    fun setIqama(c: Context, name: String, arr: String) = sp(c).edit().putString("iqName", name.take(80)).putString("iqMin", arr.take(60)).apply()
+    fun iqName(c: Context) = sp(c).getString("iqName", "") ?: ""
+    fun iqMin(c: Context, j: Int): Int = runCatching { org.json.JSONArray(sp(c).getString("iqMin", "[]")).optInt(j, 0) }.getOrDefault(0).coerceIn(0, 90)
     /** Migration 4.5.9 : récitateur des sons = Maher Al-Muaiqly (imam de La Mecque) si l'ancien défaut était resté. */
     fun migrate459(c: Context) { if (!sp(c).getBoolean("mig459", false)) { val r = sp(c).getString("cliprec", null); val e = sp(c).edit().putBoolean("mig459", true); if (r == null || r == "Alafasy_128kbps") e.putString("cliprec", "Maher_AlMuaiqly_64kbps"); e.apply() } }
     fun migrate45(c: Context) { if (!sp(c).getBoolean("mig45", false)) sp(c).edit().putString("snd_rappel", "takbir").putBoolean("mig45", true).apply() }

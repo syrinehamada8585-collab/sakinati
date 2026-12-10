@@ -23,7 +23,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val kind0 = i.getStringExtra("kind") ?: return; val idx = i.getIntExtra("idx", 0)
         val haid = Store.on(c, "haid", false) && (kind0 == "adhan" || kind0 == "before")
         if (haid && kind0 == "before") { Scheduler.scheduleNext(c); return }
-        if ((kind0 == "endsoon" || kind0 == "pcheck" || kind0 == "plate") && Store.prayedNow(c, idx)) { Scheduler.scheduleNext(c); return }
+        if ((kind0 == "endsoon" || kind0 == "pcheck" || kind0 == "plate" || kind0 == "iqama") && Store.prayedNow(c, idx)) { Scheduler.scheduleNext(c); return }
         if (kind0 == "lockwall") { LockWall.apply(c); Scheduler.scheduleNext(c); return }
         val kind = if (haid) "haid" else kind0
         if (kind == "dua") { showDua(c, idx); Scheduler.scheduleNext(c); return }
@@ -65,6 +65,8 @@ class AlarmReceiver : BroadcastReceiver() {
             "occ" -> runCatching { val o = org.json.JSONArray(Store.occasions(c)).getJSONObject(idx); o.optString("ar").takeIf { it.isNotBlank() }?.let { it to o.optString("src") } }.getOrNull()
             else -> null }
         if (kind == "endsoon") { notify(c, title, text, "doux", "", null, null, listOf("p${idx}" to t("prayed", "✅ J'ai prié")), null, "endsoon", idx); Scheduler.scheduleNext(c); return }
+        if (kind == "iqama") { val p2 = Tx.prayer(c, listOf(0, 2, 3, 4, 5).getOrElse(idx) { 0 })
+            notify(c, t("iqT", "🕌 Iqama de %p dans 10 min").replace("%p", p2), t("iqB", "À %m. Fais tes ablutions et pars à la mosquée. 🤍").replace("%m", Store.iqName(c)), "doux", "", null, null, null, null, "iqama", idx); Scheduler.scheduleNext(c); return }
         if (kind == "pcheck" || kind == "plate") { val p2 = Tx.prayer(c, listOf(0, 2, 3, 4, 5).getOrElse(idx) { 0 })
             val tt = if (kind == "pcheck") t("pcT", "🕌 As-tu prié %p ?").replace("%p", p2) else t("plT", "🕌 %p n'est pas encore notée").replace("%p", p2)
             val bb = if (kind == "pcheck") t("pcB", "Note ta prière : ton suivi reste juste et t'encourage. 🤍") else t("plB", "Le temps est fini. Si tu l'as priée, note-la ; sinon prie-la maintenant (qada).")

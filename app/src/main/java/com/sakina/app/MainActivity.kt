@@ -177,6 +177,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun takeQadaDone(): String = Store.takeDone(this@MainActivity)
         @JavascriptInterface fun takePrayed(): String = Store.takePrayed(this@MainActivity)
         @JavascriptInterface fun setPrayedToday(day: String, p: String, x: Boolean) = Store.setPrayed(this@MainActivity, day.take(12), p.take(40), x)
+        @JavascriptInterface fun setIqama(name: String, arr: String) { Store.setIqama(this@MainActivity, name, arr); Scheduler.scheduleNext(this@MainActivity) }
         @JavascriptInterface fun getAdhanStyleFor(k: Int): String = Store.adhanStyleFor(this@MainActivity, k.coerceIn(0, 4))
         @JavascriptInterface fun setAdhanStyleFor(k: Int, v: String) = Store.setAdhanStyleFor(this@MainActivity, k.coerceIn(0, 4), v.take(10))
         @JavascriptInterface fun getAdhanStyle(): String = Store.adhanStyle(this@MainActivity)
