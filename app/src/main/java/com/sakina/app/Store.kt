@@ -14,9 +14,8 @@ object Store {
 
     data class Place(val lat: Double, val lng: Double, val country: String?, val city: String)
 
-    @SuppressLint("MissingPermission")
     /** Dernière position connue (tous fournisseurs), utilisable sans Internet. */
-    @android.annotation.SuppressLint("MissingPermission")
+    @SuppressLint("MissingPermission")
     fun lastKnown(c: Context): android.location.Location? = runCatching {
         val lm = c.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
@@ -24,6 +23,7 @@ object Store {
     }.getOrNull()
     /** true si le nom de lieu a pu être trouvé (Internet) lors du dernier calcul. */
     var lastGeoOk = false
+    @SuppressLint("MissingPermission")
     fun refreshLocation(c: Context, fix: android.location.Location? = null): Place {
         val p = sp(c)
         lastGeoOk = false

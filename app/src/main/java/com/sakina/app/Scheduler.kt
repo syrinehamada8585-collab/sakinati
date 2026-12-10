@@ -34,6 +34,8 @@ object Scheduler {
             if (Store.on(c, "eau", true)) for (hh in listOf(9.0, 11.0, 13.5, 15.5, 17.5, 19.5)) list += Ev(PrayerTimes.toMillis(day, hh), "eau", (hh * 2).toInt() + day.get(Calendar.DAY_OF_YEAR))
             if (Store.on(c, "tasbih", true)) list += Ev(PrayerTimes.toMillis(day, 16.5), "tasbih", day.get(Calendar.DAY_OF_YEAR))
             if (Store.on(c, "lockwall", false)) list += Ev(PrayerTimes.toMillis(day, 0.1), "lockwall", 0)
+            if (Store.on(c, "dhikr", true)) for ((k, hh) in listOf(11.25, 18.75).withIndex()) list += Ev(PrayerTimes.toMillis(day, hh), "dhikr", day.get(Calendar.DAY_OF_YEAR) * 2 + k)
+            if (Store.on(c, "sadaqa", true) && day.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) list += Ev(PrayerTimes.toMillis(day, 10.5), "sadaqa", day.get(Calendar.WEEK_OF_YEAR))
             list += Ev(PrayerTimes.toMillis(day, 10.0), "dua", day.get(Calendar.DAY_OF_YEAR) * 2)
             list += Ev(PrayerTimes.toMillis(day, 21.5), "dua", day.get(Calendar.DAY_OF_YEAR) * 2 + 1)
         }

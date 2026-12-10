@@ -30,11 +30,14 @@ class AlarmReceiver : BroadcastReceiver() {
             "eau" -> Triple(t("eau", "💧 Un verre d'eau"), Tx.t(c, "eauB") ?: WATER[Math.floorMod(idx, WATER.size)], "doux")
             "tasbih" -> Triple(t("tasb", "📿 Un moment de tasbih"), Tx.t(c, "tasbB") ?: TASBIH[Math.floorMod(idx, TASBIH.size)], "doux")
             "haid" -> Triple(t("haidT", "🌸 %p · un moment de dhikr").replace("%p", pn), haidMsg(c, idx * 7 + java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)), "doux")
+            "dhikr" -> { val d = DHIKR[Math.floorMod(idx, DHIKR.size)]; val m = when (Tx.lang(c)) { "fr" -> d[1]; "ar", "ur" -> d[3]; else -> d[2] }
+                Triple(t("dhT", "📿 Un instant de dhikr") + " · " + d[0], "$m (${d[4]})", "doux") }
+            "sadaqa" -> { val d = SADAQA[Math.floorMod(idx, SADAQA.size)]; Triple(t("sdT", "🤲 Ta sadaqa de la semaine"), when (Tx.lang(c)) { "fr" -> d[0]; "ar", "ur" -> d[2]; else -> d[1] }, "doux") }
             "qadaP" -> Triple(t("qadaP", "🕌 %n prière(s) à rattraper").replace("%n", Store.qadaPray(c).toString()), t("qadaPB", QADAP[Math.floorMod(idx, QADAP.size)]), "doux")
             "qada" -> Triple(t("qada", "🌙 Jeûne à rattraper : %n jour(s)").replace("%n", Store.qadaLeft(c).toString()), (Tx.t(c, "qadaB2") ?: QADA[Math.floorMod(idx, QADA.size)]) + (Store.ramadanDays(c).let { if (it in 1..400) "\n" + t("ram", "Ramadan dans %n jours.").replace("%n", it.toString()) else "" }), "doux")
             else -> Triple(t("quran", "📖 Coran : votre page du jour"), t("khatma", "Continuez votre khatma"), "doux")
         }
-        val typ = when (kind) { "eau" -> "eau"; "tasbih" -> "tasbih"; "qada", "qadaP" -> "qada"; "haid" -> "dua"; else -> null }
+        val typ = when (kind) { "eau" -> "eau"; "tasbih", "dhikr" -> "tasbih"; "qada", "qadaP" -> "qada"; "haid", "sadaqa" -> "dua"; else -> null }
         val say = if (!Store.on(c, "voice", true)) null else when (kind) {
             "before" -> "بقيت ربع ساعة على صلاة $ar، استعدّ بالوضوء"
             "adhkarM" -> "حان وقت أذكار الصباح، خمس دقائق لقلبك"
@@ -47,8 +50,12 @@ class AlarmReceiver : BroadcastReceiver() {
             "haid" -> "اللهم صلّ وسلّم على نبينا محمد"
             "occ" -> "مناسبة إسلامية غدًا، استعدّ لها"
             else -> null }
+        val art: Pair<String, String>? = when (kind) {
+            "dhikr" -> DHIKR[Math.floorMod(idx, DHIKR.size)].let { it[0] to it[4] }
+            "occ" -> runCatching { val o = org.json.JSONArray(Store.occasions(c)).getJSONObject(idx); o.optString("ar").takeIf { it.isNotBlank() }?.let { it to o.optString("src") } }.getOrNull()
+            else -> null }
         val acts = when (kind) { "qada" -> listOf("f" to t("doneF", "✅ J'ai jeûné aujourd'hui")); "qadaP" -> listOf("p" to t("doneP", "✅ J'en ai rattrapé une")); else -> null }
-        notify(c, title, text, ch, (if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else if (kind == "occ") "#occ" else if (kind == "tasbih") "#tasbih" else if (kind == "qadaP") "#qadap" else if (kind == "haid") "#haid" else ""), typ, say, acts)
+        notify(c, title, text, ch, (if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else if (kind == "occ") "#occ" else if (kind == "tasbih") "#tasbih" else if (kind == "qadaP") "#qadap" else if (kind == "haid") "#haid" else ""), typ, say, acts, art)
         if (kind == "adhan" && Store.adhanOn(c)) AdhanService.start(c, title, listOf(0, 2, 3, 4, 5).indexOf(idx))
         Scheduler.scheduleNext(c)
     }
@@ -108,6 +115,8 @@ class AlarmReceiver : BroadcastReceiver() {
         "أَسْتَغْفِرُ اللَّهَ ×100, as the Prophet ﷺ did every day (Muslim 2702).",
         "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ: a treasure of Paradise (Bukhari 4205).")
     private fun haidMsg(c: Context, i: Int): String { val a = when (Tx.lang(c)) { "fr" -> HAID; "ar", "ur" -> HAID_AR; else -> HAID_EN }; return a[Math.floorMod(i, a.size)] }
+    private val DHIKR = arrayOf(arrayOf("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "100 fois par jour : tes péchés sont effacés, même nombreux comme l'écume de la mer.", "100 times a day: your sins are erased, even like sea foam.", "من قالها مئة مرة حُطّت خطاياه وإن كانت مثل زبد البحر", "Bukhari 6405"), arrayOf("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ", "Deux paroles légères sur la langue, lourdes dans la balance, aimées du Tout-Miséricordieux.", "Two words light on the tongue, heavy in the balance, beloved to the Most Merciful.", "كلمتان خفيفتان على اللسان ثقيلتان في الميزان حبيبتان إلى الرحمن", "Bukhari 6406"), arrayOf("لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", "100 fois par jour : comme affranchir 10 esclaves, 100 bonnes actions, et une protection jusqu'au soir.", "100 times a day: like freeing 10 slaves, 100 good deeds, and protection until evening.", "من قالها مئة مرة كانت له عدل عشر رقاب وكُتبت له مئة حسنة وكانت له حرزًا من الشيطان", "Bukhari 3293"), arrayOf("لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ", "Un trésor parmi les trésors du Paradis.", "A treasure among the treasures of Paradise.", "كنز من كنوز الجنة", "Bukhari 4205"), arrayOf("سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ", "Plus aimé du Prophète ﷺ que tout ce sur quoi le soleil se lève.", "Dearer to the Prophet ﷺ than all the sun rises upon.", "أحب إليّ مما طلعت عليه الشمس", "Muslim 2695"), arrayOf("أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ", "Le Prophète ﷺ le disait plus de 70 fois par jour.", "The Prophet ﷺ said it more than 70 times a day.", "كان النبي ﷺ يقولها في اليوم أكثر من سبعين مرة", "Bukhari 6307"), arrayOf("اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ", "Une prière sur le Prophète ﷺ, et Allah prie sur toi dix fois.", "One salawat on the Prophet ﷺ, and Allah sends ten on you.", "من صلى عليّ واحدة صلى الله عليه بها عشرًا", "Muslim 408"), arrayOf("الْحَمْدُ لِلَّهِ", "« Al-ḥamdu lillāh » remplit la balance.", "“Al-ḥamdu lillāh” fills the balance.", "والحمد لله تملأ الميزان", "Muslim 223"), arrayOf("سُبْحَانَ اللَّهِ الْعَظِيمِ وَبِحَمْدِهِ", "Un palmier planté pour toi au Paradis.", "A palm tree planted for you in Paradise.", "غُرست له نخلة في الجنة", "Tirmidhi 3464"), arrayOf("لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ", "La doua de Yunus : aucun musulman ne l'invoque sans qu'Allah lui réponde.", "The dua of Yunus: no Muslim calls with it except that Allah answers him.", "دعوة ذي النون لم يدعُ بها مسلم في شيء قط إلا استجاب الله له", "Tirmidhi 3505"))
+    private val SADAQA = arrayOf(arrayOf("Une sadaqa aujourd'hui, même petite : « Protégez-vous du Feu, ne serait-ce qu'avec une moitié de datte » (Bukhari 1417).", "A charity today, even small: “Protect yourselves from the Fire even with half a date” (Bukhari 1417).", "صدقة اليوم ولو قليلة: «اتقوا النار ولو بشق تمرة» (البخاري 1417)."), arrayOf("Un sourire, un repas partagé, un mot doux : tout cela est sadaqa (Tirmidhi 1956).", "A smile, a shared meal, a kind word: all of this is charity (Tirmidhi 1956).", "ابتسامة، وجبة مشتركة، كلمة طيبة: كلها صدقة (الترمذي 1956)."), arrayOf("L'aumône n'a jamais diminué un bien (Muslim 2588). Qui pourrais-tu aider aujourd'hui ?", "Charity never decreased wealth (Muslim 2588). Who could you help today?", "ما نقصت صدقة من مال (مسلم 2588)، فمن تساعد اليوم؟"), arrayOf("Une aumône continue : de l'eau, un mushaf, un arbre… elle te suit après la mort (Muslim 1631).", "An ongoing charity: water, a mushaf, a tree… it follows you after death (Muslim 1631).", "صدقة جارية: ماء أو مصحف أو شجرة، تبقى لك بعد الموت (مسلم 1631)."), arrayOf("Le croyant sera à l'ombre de son aumône le Jour de la Résurrection (Ahmad 17333).", "The believer will be in the shade of his charity on the Day of Resurrection (Ahmad 17333).", "المؤمن في ظل صدقته يوم القيامة (أحمد 17333)."))
     private val VERSES = arrayOf("فَإِنَّ مَعَ الْعُسْرِ يُسْرًا · 94:5", "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ · 13:28", "فَاذْكُرُونِي أَذْكُرْكُمْ · 2:152",
         "وَاسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ · 2:45", "إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ · 29:45", "ادْعُونِي أَسْتَجِبْ لَكُمْ · 40:60")
 
@@ -146,7 +155,7 @@ class AlarmReceiver : BroadcastReceiver() {
         Scheduler.scheduleNext(c)
     }
 
-    private fun notify(c: Context, title: String, text: String, ch: String, hash: String, t: String? = null, say: String? = null, acts: List<Pair<String, String>>? = null) {
+    private fun notify(c: Context, title: String, text: String, ch: String, hash: String, t: String? = null, say: String? = null, acts: List<Pair<String, String>>? = null, art: Pair<String, String>? = null) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val type = t ?: when { title.contains("Adhkar") -> "adhkar"; title.contains("Coran") -> "quran"; else -> "rappel" }
         val snd = Store.sound(c, type)
@@ -159,7 +168,10 @@ class AlarmReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val nb = Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_sakina).setContentTitle(title).setContentText(text)
             .setContentIntent(open).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PUBLIC).setColor(0xFF0E4A37.toInt())
-        if (Store.style(c) == "riche" && (type == "eau" || type == "tasbih" || type == "qada")) {
+        val card = if (art != null && Store.style(c) == "riche") runCatching { CardArt.render(art.first, art.second.ifBlank { "Sakinati · سكينتي" }) }.getOrNull() else null
+        if (card != null) {
+            nb.setLargeIcon(card).setStyle(Notification.BigPictureStyle().bigPicture(card).bigLargeIcon(null as android.graphics.Bitmap?).setSummaryText(text))
+        } else if (Store.style(c) == "riche" && (type == "eau" || type == "tasbih" || type == "qada")) {
             nb.setStyle(Notification.BigTextStyle().bigText(text).setSummaryText("Sakinati · سكينتي"))
         } else if (Store.style(c) == "riche") {
             val v = VERSES[(System.currentTimeMillis() / 3600000 % VERSES.size).toInt()]

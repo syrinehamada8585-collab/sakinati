@@ -162,7 +162,7 @@ class MainActivity : Activity() {
                 out.put(org.json.JSONObject().put("t", o.getLong("t")).put("title", o.getString("title").take(80)).put("body", o.getString("body").take(160))) } }
             Store.setOccasions(this@MainActivity, out.toString()); Scheduler.scheduleNext(this@MainActivity)
         }
-        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid" || k == "lockwall") { Store.setOn(this@MainActivity, k, v); Scheduler.scheduleNext(this@MainActivity) } }
+        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid" || k == "lockwall" || k == "dhikr" || k == "sadaqa") { Store.setOn(this@MainActivity, k, v); Scheduler.scheduleNext(this@MainActivity) } }
         @JavascriptInterface fun getOn(k: String): Boolean = Store.on(this@MainActivity, k, true)
         @JavascriptInterface fun setRamadanStart(t: Double) { Store.setRamadanStart(this@MainActivity, t.toLong()) }
         @JavascriptInterface fun setLang(l: String) = Store.setLang(this@MainActivity, l)
@@ -279,7 +279,7 @@ class MainActivity : Activity() {
         }
         /** Test immédiat d'un rappel : jeûne à rattraper, prières à rattraper, rappel doux des jours d'excuse. */
         @JavascriptInterface fun testKind(k: String) = runOnUiThread {
-            if (k in setOf("qada", "qadaP", "haid")) sendBroadcast(Intent(this@MainActivity, AlarmReceiver::class.java).putExtra("kind", k).putExtra("idx", (System.currentTimeMillis() / 1000 % 97).toInt()))
+            if (k in setOf("qada", "qadaP", "haid", "dhikr", "sadaqa", "occ")) sendBroadcast(Intent(this@MainActivity, AlarmReceiver::class.java).putExtra("kind", k).putExtra("idx", if (k == "occ") 0 else (System.currentTimeMillis() / 1000 % 97).toInt()))
         }
         @JavascriptInterface fun testNotif() = runOnUiThread {
             sendBroadcast(Intent(this@MainActivity, AlarmReceiver::class.java).putExtra("kind", "before").putExtra("idx", 2))
