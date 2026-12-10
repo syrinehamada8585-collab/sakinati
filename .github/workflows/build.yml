@@ -17,7 +17,7 @@ jobs:
           if [ -n "$KS_PW" ] && [ -f sakinati.jks.enc ]; then openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -in sakinati.jks.enc -out sakinati.jks -pass env:KS_PW && echo "cle fixe utilisee"; else echo "pas de cle fixe (ajouter le secret KS_PW)"; fi
       - name: Adhan par défaut (Sheikh Said, mosquée Sultan Hassan, CC BY-NC-ND 3.0, Université de Cambridge)
         run: |
-          curl -fsSL --retry 3 -o app/src/main/res/raw/adhan_said.mp3 "https://www.repository.cam.ac.uk/bitstreams/01d10371-ced2-4f95-be08-17b22dbb3cb5/download" || echo "adhan non téléchargé"
+          [ -s app/src/main/res/raw/adhan_said.mp3 ] || curl -fsSL --retry 3 -o app/src/main/res/raw/adhan_said.mp3 "https://www.repository.cam.ac.uk/bitstreams/01d10371-ced2-4f95-be08-17b22dbb3cb5/download" || echo "adhan non téléchargé"
           ls -la app/src/main/res/raw/
       - run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace
         env: { KS_PW: '${{ secrets.KS_PW }}' }

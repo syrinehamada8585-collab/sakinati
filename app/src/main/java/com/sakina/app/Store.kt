@@ -46,7 +46,7 @@ object Store {
     /** Son propre à Sakinati pour chaque type de rappel : rappel, adhkar, quran, dua. */
     fun sound(c: Context, type: String) = sp(c).getString("snd_$type", when (type) { "rappel" -> "takbir"; "adhkar" -> "coran_ala"; "quran" -> "coran_tartil"; "dua" -> "coran_dua"; "eau" -> "goutte"; "tasbih" -> "coran_dhikr"; "qada" -> "nour"; else -> "doux" }) ?: "doux"
     fun setSound(c: Context, type: String, name: String) = sp(c).edit().putString("snd_$type", name).apply()
-    fun clipRec(c: Context) = sp(c).getString("cliprec", "Alafasy_128kbps") ?: "Alafasy_128kbps"
+    fun clipRec(c: Context) = sp(c).getString("cliprec", "Maher_AlMuaiqly_64kbps") ?: "Maher_AlMuaiqly_64kbps"
     fun setClipRec(c: Context, v: String) = sp(c).edit().putString("cliprec", v).apply()
     fun qadaLeft(c: Context) = sp(c).getInt("qadaleft", 0)
     fun setQadaLeft(c: Context, n: Int) = sp(c).edit().putInt("qadaleft", n.coerceIn(0, 200)).apply()
@@ -83,6 +83,8 @@ object Store {
     fun adhanStyleFor(c: Context, k: Int) = sp(c).getString("adhanStyle_$k", null) ?: adhanStyle(c)
     fun setAdhanStyleFor(c: Context, k: Int, v: String) = sp(c).edit().putString("adhanStyle_$k", if (v in listOf("takbir", "full", "none")) v else "takbir").apply()
     /** Migration 4.5 : son des rappels de prière = « الله أكبر ». */
+    /** Migration 4.5.9 : récitateur des sons = Maher Al-Muaiqly (imam de La Mecque) si l'ancien défaut était resté. */
+    fun migrate459(c: Context) { if (!sp(c).getBoolean("mig459", false)) { val r = sp(c).getString("cliprec", null); val e = sp(c).edit().putBoolean("mig459", true); if (r == null || r == "Alafasy_128kbps") e.putString("cliprec", "Maher_AlMuaiqly_64kbps"); e.apply() } }
     fun migrate45(c: Context) { if (!sp(c).getBoolean("mig45", false)) sp(c).edit().putString("snd_rappel", "takbir").putBoolean("mig45", true).apply() }
     fun setEndMin(c: Context, m: Int) = sp(c).edit().putInt("endmin", m.coerceIn(5, 90)).apply()
     fun adhanOnFor(c: Context, k: Int) = sp(c).getBoolean("adhan_s$k", adhanOn(c))
