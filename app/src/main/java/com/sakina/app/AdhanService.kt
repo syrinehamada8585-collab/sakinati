@@ -30,7 +30,7 @@ class AdhanService : Service() {
             nm.createNotificationChannel(NotificationChannel("adhan_play", "Adhan en cours", NotificationManager.IMPORTANCE_LOW))
         val stop = PendingIntent.getService(this, 3, Intent(this, AdhanService::class.java).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, "adhan_play").setSmallIcon(R.drawable.ic_sakina).setContentTitle(title)
-            .setContentText(if (i?.hasExtra("snd") == true) "Rappel" else "Adhan").addAction(Notification.Action.Builder(null, "Arrêter", stop).build()).setOngoing(true).build()
+            .setContentText(if (i?.hasExtra("snd") == true) "Rappel" else "Adhan").addAction(Notification.Action.Builder(null, Tx.t(this, "stopS") ?: "🔇 Arrêter le son", stop).build()).setDeleteIntent(stop).setOngoing(true).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(5, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(5, n)
         sayText = i?.getStringExtra("say")?.take(300)
         // Suivre le mode du téléphone : silencieux = aucun son, vibreur = vibration seule (sauf si « sonner même en silencieux » est activé).

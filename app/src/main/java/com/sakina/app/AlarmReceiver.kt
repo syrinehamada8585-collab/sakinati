@@ -12,6 +12,9 @@ import android.app.Notification
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         if (i.action == "QADA_DONE") { qadaDone(c, i.getStringExtra("t") ?: return); return }
+        if (i.action == "MUTE_KIND") { val k = i.getStringExtra("k") ?: return; if (k in setOf("eau", "tasbih", "dhikr", "sadaqa")) Store.setOn(c, k, false)
+            runCatching { c.startService(Intent(c, AdhanService::class.java).setAction("STOP")) }
+            (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(i.getIntExtra("id", 0)); Scheduler.scheduleNext(c); return }
         if (i.action == "QADA_LATER") { (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(i.getIntExtra("id", 0)); return }
         val kind0 = i.getStringExtra("kind") ?: return; val idx = i.getIntExtra("idx", 0)
         val haid = Store.on(c, "haid", false) && (kind0 == "adhan" || kind0 == "before")
@@ -55,7 +58,7 @@ class AlarmReceiver : BroadcastReceiver() {
             "occ" -> runCatching { val o = org.json.JSONArray(Store.occasions(c)).getJSONObject(idx); o.optString("ar").takeIf { it.isNotBlank() }?.let { it to o.optString("src") } }.getOrNull()
             else -> null }
         val acts = when (kind) { "qada" -> listOf("f" to t("doneF", "✅ J'ai jeûné aujourd'hui")); "qadaP" -> listOf("p" to t("doneP", "✅ J'en ai rattrapé une")); else -> null }
-        notify(c, title, text, ch, (if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else if (kind == "occ") "#occ" else if (kind == "tasbih") "#tasbih" else if (kind == "qadaP") "#qadap" else if (kind == "haid") "#haid" else ""), typ, say, acts, art)
+        notify(c, title, text, ch, (if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else if (kind == "occ") "#occ" else if (kind == "tasbih") "#tasbih" else if (kind == "qadaP") "#qadap" else if (kind == "haid") "#haid" else ""), typ, say, acts, art, kind)
         if (kind == "adhan" && Store.adhanOn(c)) AdhanService.start(c, title, listOf(0, 2, 3, 4, 5).indexOf(idx))
         Scheduler.scheduleNext(c)
     }
@@ -155,7 +158,7 @@ class AlarmReceiver : BroadcastReceiver() {
         Scheduler.scheduleNext(c)
     }
 
-    private fun notify(c: Context, title: String, text: String, ch: String, hash: String, t: String? = null, say: String? = null, acts: List<Pair<String, String>>? = null, art: Pair<String, String>? = null) {
+    private fun notify(c: Context, title: String, text: String, ch: String, hash: String, t: String? = null, say: String? = null, acts: List<Pair<String, String>>? = null, art: Pair<String, String>? = null, kind: String = "") {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val type = t ?: when { title.contains("Adhkar") -> "adhkar"; title.contains("Coran") -> "quran"; else -> "rappel" }
         val snd = Store.sound(c, type)
@@ -185,6 +188,16 @@ class AlarmReceiver : BroadcastReceiver() {
         if (acts != null) {
             val pl = PendingIntent.getBroadcast(c, 8300 + nid % 10, Intent(c, AlarmReceiver::class.java).setAction("QADA_LATER").putExtra("id", nid), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             nb.addAction(Notification.Action.Builder(null, Tx.t(c, "later") ?: "⏰ Plus tard", pl).build())
+        }
+        // Arrêter le son sans ouvrir l'application ; balayer la notification arrête aussi le son.
+        val sounding = (ch == "adhan" && kind == "adhan" && Store.adhanOn(c)) || viaPlayer
+        if (sounding) {
+            val stop = PendingIntent.getService(c, 9100, Intent(c, AdhanService::class.java).setAction("STOP"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            nb.addAction(Notification.Action.Builder(null, Tx.t(c, "stopS") ?: "🔇 Arrêter le son", stop).build()).setDeleteIntent(stop)
+        }
+        if (kind in setOf("eau", "tasbih", "dhikr", "sadaqa")) {
+            val mute = PendingIntent.getBroadcast(c, 9200 + kind.length, Intent(c, AlarmReceiver::class.java).setAction("MUTE_KIND").putExtra("k", kind).putExtra("id", nid), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            nb.addAction(Notification.Action.Builder(null, Tx.t(c, "muteK") ?: "🔕 Ne plus me rappeler", mute).build())
         }
         runCatching { nm.notify(nid, nb.build()) }
     }
