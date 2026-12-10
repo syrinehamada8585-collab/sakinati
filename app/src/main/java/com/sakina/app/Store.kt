@@ -80,6 +80,8 @@ object Store {
     /** Son de l'adhan : "takbir" = « الله أكبر » seulement (court), "full" = adhan complet, "none" = notification sans son. */
     fun adhanStyle(c: Context) = sp(c).getString("adhanStyle", "takbir") ?: "takbir"
     fun setAdhanStyle(c: Context, v: String) = sp(c).edit().putString("adhanStyle", if (v in listOf("takbir", "full", "none")) v else "takbir").apply()
+    fun adhanStyleFor(c: Context, k: Int) = sp(c).getString("adhanStyle_$k", null) ?: adhanStyle(c)
+    fun setAdhanStyleFor(c: Context, k: Int, v: String) = sp(c).edit().putString("adhanStyle_$k", if (v in listOf("takbir", "full", "none")) v else "takbir").apply()
     /** Migration 4.5 : son des rappels de prière = « الله أكبر ». */
     fun migrate45(c: Context) { if (!sp(c).getBoolean("mig45", false)) sp(c).edit().putString("snd_rappel", "takbir").putBoolean("mig45", true).apply() }
     fun setEndMin(c: Context, m: Int) = sp(c).edit().putInt("endmin", m.coerceIn(5, 90)).apply()

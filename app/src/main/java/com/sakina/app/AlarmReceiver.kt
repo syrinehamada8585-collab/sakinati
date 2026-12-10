@@ -67,7 +67,7 @@ class AlarmReceiver : BroadcastReceiver() {
         if (kind == "endsoon") { notify(c, title, text, "doux", "", null, null, listOf("p${idx}" to t("prayed", "✅ J'ai prié")), null, "endsoon", idx); Scheduler.scheduleNext(c); return }
         val acts = when (kind) { "qada" -> listOf("f" to t("doneF", "✅ J'ai jeûné aujourd'hui")); "qadaP" -> listOf("p" to t("doneP", "✅ J'en ai rattrapé une")); else -> null }
         notify(c, title, text, ch, (if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else if (kind == "occ") "#occ" else if (kind == "tasbih") "#tasbih" else if (kind == "qadaP") "#qadap" else if (kind == "haid") "#haid" else ""), typ, say, acts, art, kind, listOf(0, 2, 3, 4, 5).indexOf(idx))
-        if (kind == "adhan" && Store.adhanOnFor(c, listOf(0, 2, 3, 4, 5).indexOf(idx).coerceAtLeast(0))) when (Store.adhanStyle(c)) { "full" -> AdhanService.start(c, title, listOf(0, 2, 3, 4, 5).indexOf(idx)); "none" -> {}; else -> AdhanService.startSound(c, title, "takbir") }
+        if (kind == "adhan" && Store.adhanOnFor(c, listOf(0, 2, 3, 4, 5).indexOf(idx).coerceAtLeast(0))) when (Store.adhanStyleFor(c, listOf(0, 2, 3, 4, 5).indexOf(idx).coerceAtLeast(0))) { "full" -> AdhanService.start(c, title, listOf(0, 2, 3, 4, 5).indexOf(idx)); "none" -> {}; else -> AdhanService.startSound(c, title, "takbir") }
         Scheduler.scheduleNext(c)
     }
 
