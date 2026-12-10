@@ -92,13 +92,16 @@ class AlarmReceiver : BroadcastReceiver() {
         "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا" to "Seigneur, ne laisse pas dévier nos cœurs après nous avoir guidés. (3:8)",
         "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ" to "Ô Vivant, ô Subsistant, c'est Ta miséricorde que j'implore. (An-Nasa'i)")
 
+    private val DUAS_AR = arrayOf("دعاء من القرآن · البقرة 201", "دعاء موسى عليه السلام · طه 25-26", "دعاء ليلة القدر · الترمذي 3513", "دعاء النبي ﷺ · الترمذي 2140", "دعاء من القرآن · طه 114", "التوكل على الله · التوبة 129", "وصية النبي ﷺ لمعاذ · أبو داود 1522", "دعاء يونس عليه السلام · الأنبياء 87", "دعاء النبي ﷺ · مسلم 2721", "دعاء موسى عليه السلام · القصص 24", "دعاء الراسخين في العلم · آل عمران 8", "دعاء النبي ﷺ · النسائي (السنن الكبرى)")
+    private val DUAS_EN = arrayOf("Our Lord, give us good in this world and the Hereafter, and protect us from the Fire. (2:201)", "My Lord, expand my chest and ease my task for me. (20:25-26)", "O Allah, You pardon and love pardon, so pardon me. (At-Tirmidhi)", "O Turner of hearts, keep my heart firm on Your religion. (At-Tirmidhi)", "My Lord, increase me in knowledge. (20:114)", "Allah is sufficient for me; there is no god but Him; in Him I trust. (9:129)", "O Allah, help me remember You, thank You and worship You well. (Abu Dawud)", "There is no god but You, glory be to You; I was among the wrongdoers. (21:87)", "O Allah, I ask You for guidance, piety, chastity and sufficiency. (Muslim)", "My Lord, I am in need of whatever good You send down to me. (28:24)", "Our Lord, do not let our hearts deviate after You have guided us. (3:8)", "O Ever-Living, O Sustainer, by Your mercy I seek help. (An-Nasa'i)")
     /** Doua affichée en entier sur l'écran (aussi sur l'écran de verrouillage). */
     private fun showDua(c: Context, idx: Int) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val duaSnd = Store.sound(c, "dua"); val viaPlayer = Store.alarmMode(c) || duaSnd.startsWith("coran_") || duaSnd == "reveil"
         val duaCh = if (viaPlayer) silentChannel(c) else channelFor(c, duaSnd)
-        if (viaPlayer) AdhanService.startSound(c, "Doua", duaSnd)
-        val (ar, fr) = DUAS[Math.floorMod(idx, DUAS.size)]
+        if (viaPlayer) AdhanService.startSound(c, Tx.t(c, "duaT") ?: "Doua", duaSnd)
+        val di = Math.floorMod(idx, DUAS.size); val ar = DUAS[di].first
+        val fr = when (Tx.lang(c)) { "fr" -> DUAS[di].second; "ar", "ur" -> DUAS_AR[di]; else -> DUAS_EN[di] }
         val open = PendingIntent.getActivity(c, 2, Intent(c, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val nb = Notification.Builder(c, duaCh).setSmallIcon(R.drawable.ic_sakina).setContentTitle("🤲 $ar").setContentText(fr)
             .setContentIntent(open).setAutoCancel(true).setColor(0xFF0E4A37.toInt()).setVisibility(Notification.VISIBILITY_PUBLIC)

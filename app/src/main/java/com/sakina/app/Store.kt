@@ -83,6 +83,8 @@ object Store {
     fun adhanStyleFor(c: Context, k: Int) = sp(c).getString("adhanStyle_$k", null) ?: adhanStyle(c)
     fun setAdhanStyleFor(c: Context, k: Int, v: String) = sp(c).edit().putString("adhanStyle_$k", if (v in listOf("takbir", "full", "none")) v else "takbir").apply()
     /** Migration 4.5 : son des rappels de prière = « الله أكبر ». */
+    fun gender(c: Context) = sp(c).getString("gender", "") ?: ""
+    fun setGender(c: Context, v: String) = sp(c).edit().putString("gender", if (v == "f" || v == "m") v else "").apply()
     /** Muezzin : "makkah" (adhan du Haram de La Mecque, par défaut) ou "said" (Sheikh Said, Le Caire). */
     fun muezzin(c: Context) = sp(c).getString("muezzin", "makkah") ?: "makkah"
     /** Un seul muezzin pour toute l'app : on efface les anciens choix par prière et le son général. */
