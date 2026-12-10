@@ -174,6 +174,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun getClipRec(): String = Store.clipRec(this@MainActivity)
         @JavascriptInterface fun setQadaPray(n: Int) { val ch = Store.qadaPray(this@MainActivity) != n; Store.setQadaPray(this@MainActivity, n); if (ch) Scheduler.scheduleNext(this@MainActivity) }
         @JavascriptInterface fun takeQadaDone(): String = Store.takeDone(this@MainActivity)
+        @JavascriptInterface fun takePrayed(): String = Store.takePrayed(this@MainActivity)
         @JavascriptInterface fun setQadaLeft(n: Int) { val ch = Store.qadaLeft(this@MainActivity) != n; Store.setQadaLeft(this@MainActivity, n); if (ch) Scheduler.scheduleNext(this@MainActivity) }
         @JavascriptInterface fun stopSpeak() = runOnUiThread { runCatching { tts?.stop() } }
         /** Livres PDF : copiés dans l'espace privé de l'app, affichés page par page (PdfRenderer, sans Internet). */
