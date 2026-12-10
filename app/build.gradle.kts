@@ -2,7 +2,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "com.sakina.app"
     compileSdk = 34
-    defaultConfig { applicationId = "com.sakinati.app"; minSdk = 26; targetSdk = 34; versionCode = 51; versionName = "4.5.3" }
+    defaultConfig { applicationId = "com.sakinati.app"; minSdk = 26; targetSdk = 34; versionCode = 52; versionName = "4.5.4" }
     // Clé de signature fixe (secrets GitHub KS_B64 / KS_PW) : les mises à jour s'installent par-dessus sans perdre les données.
     val ksFile = rootProject.file("sakinati.jks"); val ksPw = System.getenv("KS_PW")
     signingConfigs { if (ksFile.exists() && !ksPw.isNullOrEmpty()) create("fixe") { storeFile = ksFile; storePassword = ksPw; keyAlias = "sakinati"; keyPassword = ksPw } }
