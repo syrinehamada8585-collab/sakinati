@@ -1,0 +1,68 @@
+package com.sakina.app
+
+import android.app.WallpaperManager
+import android.content.Context
+import android.graphics.*
+import android.os.Build
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+
+/** Option (désactivée par défaut) : une doua ou un verset sur l'écran verrouillé, qui change chaque jour. */
+object LockWall {
+    private val TEXTS = arrayOf(
+        "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ" to "الرعد 28",
+        "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا" to "الشرح 5-6",
+        "وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ" to "غافر 60",
+        "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ" to "البقرة 201",
+        "حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ" to "التوبة 129",
+        "لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ" to "الأنبياء 87",
+        "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ" to "البقرة 152",
+        "رَبِّ اشْرَحْ لِي صَدْرِي ۝ وَيَسِّرْ لِي أَمْرِي" to "طه 25-26",
+        "يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ" to "الترمذي 2140",
+        "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ" to "أبو داود 5074",
+        "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ" to "البخاري 6406",
+        "وَمَنْ يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ" to "الطلاق 3",
+        "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ" to "أبو داود 1522",
+        "وَاسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ" to "البقرة 45",
+        "لَا تَقْنَطُوا مِنْ رَحْمَةِ اللَّهِ" to "الزمر 53",
+        "رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِنْ ذُرِّيَّتِي" to "إبراهيم 40",
+        "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ" to "الأحزاب 56",
+        "وَهُوَ مَعَكُمْ أَيْنَ مَا كُنْتُمْ" to "الحديد 4",
+        "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ" to "البخاري 4205",
+        "إِنَّ اللَّهَ مَعَ الصَّابِرِينَ" to "البقرة 153",
+        "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ" to "البخاري 6307")
+
+    fun apply(c: Context): Boolean = runCatching {
+        if (Build.VERSION.SDK_INT < 24) return false
+        val dm = c.resources.displayMetrics
+        val w = dm.widthPixels.coerceIn(720, 1440); val h = dm.heightPixels.coerceIn(1280, 3200)
+        val day = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)
+        val (ar, src) = TEXTS[Math.floorMod(day, TEXTS.size)]
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val cv = Canvas(b)
+        cv.drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint().apply { shader = LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(0xFF071E16.toInt(), 0xFF0E4A37.toInt(), 0xFF071E16.toInt()), null, Shader.TileMode.CLAMP) })
+        val pat = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x10E9C46A; style = Paint.Style.STROKE; strokeWidth = 2f }
+        var y = 0f
+        while (y < h + 120) { var x = if ((y / 120).toInt() % 2 == 0) 0f else 60f
+            while (x < w + 120) { cv.save(); cv.translate(x, y); for (r in 0..1) { cv.rotate(45f * r); cv.drawRect(-24f, -24f, 24f, 24f, pat) }; cv.restore(); x += 120f }
+            y += 120f }
+        // Texte dans la moitié basse (l'horloge occupe le haut de l'écran verrouillé)
+        val top = h * 0.48f; val boxH = h * 0.30f
+        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF8EED2.toInt(); typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD); setShadowLayer(8f, 0f, 2f, 0x99000000.toInt()) }
+        var size = w / 13f; var lay: StaticLayout
+        do { tp.textSize = size
+            lay = StaticLayout.Builder.obtain(ar, 0, ar.length, tp, (w * 0.82f).toInt()).setAlignment(Layout.Alignment.ALIGN_CENTER).setLineSpacing(w / 50f, 1f).build()
+            size -= 3f } while (lay.height > boxH && size > 30f)
+        val gold = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE9C46A.toInt(); strokeWidth = 3f }
+        val ty = top + (boxH - lay.height) / 2f
+        cv.drawLine(w * 0.35f, ty - 40f, w * 0.65f, ty - 40f, gold)
+        cv.save(); cv.translate(w * 0.09f, ty); lay.draw(cv); cv.restore()
+        val sp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE9C46A.toInt(); textSize = w / 30f; textAlign = Paint.Align.CENTER }
+        cv.drawText(src, w / 2f, ty + lay.height + 70f, sp)
+        cv.drawLine(w * 0.35f, ty + lay.height + 110f, w * 0.65f, ty + lay.height + 110f, gold)
+        WallpaperManager.getInstance(c).setBitmap(b, null, true, WallpaperManager.FLAG_LOCK)
+        true
+    }.getOrDefault(false)
+
+    fun clear(c: Context) { runCatching { if (Build.VERSION.SDK_INT >= 24) WallpaperManager.getInstance(c).clear(WallpaperManager.FLAG_LOCK) } }
+}

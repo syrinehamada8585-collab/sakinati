@@ -150,7 +150,7 @@ class MainActivity : Activity() {
                 out.put(org.json.JSONObject().put("t", o.getLong("t")).put("title", o.getString("title").take(80)).put("body", o.getString("body").take(160))) } }
             Store.setOccasions(this@MainActivity, out.toString()); Scheduler.scheduleNext(this@MainActivity)
         }
-        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid") { Store.setOn(this@MainActivity, k, v); Scheduler.scheduleNext(this@MainActivity) } }
+        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid" || k == "lockwall") { Store.setOn(this@MainActivity, k, v); Scheduler.scheduleNext(this@MainActivity) } }
         @JavascriptInterface fun getOn(k: String): Boolean = Store.on(this@MainActivity, k, true)
         @JavascriptInterface fun setRamadanStart(t: Double) { Store.setRamadanStart(this@MainActivity, t.toLong()) }
         @JavascriptInterface fun setLang(l: String) = Store.setLang(this@MainActivity, l)
@@ -247,6 +247,11 @@ class MainActivity : Activity() {
             val res = resources.getIdentifier(name, "raw", packageName)
             if (res != 0) runCatching { prevMp = android.media.MediaPlayer.create(this@MainActivity, res)?.apply { setOnCompletionListener { done(it) }; start() } }
         }
+        @JavascriptInterface fun shareText(t: String) = runOnUiThread {
+            runCatching { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t.take(5000)), "Sakinati")) }
+        }
+        /** Écran verrouillé : doua ou verset du jour (option, désactivée par défaut). */
+        @JavascriptInterface fun setLockWall(on: Boolean): Boolean { Store.setOn(this@MainActivity, "lockwall", on); return if (on) { val ok = LockWall.apply(this@MainActivity); Scheduler.scheduleNext(this@MainActivity); ok } else { LockWall.clear(this@MainActivity); true } }
         @JavascriptInterface fun stopPreviewSound() = runOnUiThread { stopPreview() }
         /** Sauvegarde automatique quotidienne : un seul fichier dans Téléchargements, remplacé chaque jour. */
         @JavascriptInterface fun autoBackup(json: String): Boolean {

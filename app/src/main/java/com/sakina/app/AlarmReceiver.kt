@@ -16,6 +16,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val kind0 = i.getStringExtra("kind") ?: return; val idx = i.getIntExtra("idx", 0)
         val haid = Store.on(c, "haid", false) && (kind0 == "adhan" || kind0 == "before")
         if (haid && kind0 == "before") { Scheduler.scheduleNext(c); return }
+        if (kind0 == "lockwall") { LockWall.apply(c); Scheduler.scheduleNext(c); return }
         val kind = if (haid) "haid" else kind0
         if (kind == "dua") { showDua(c, idx); Scheduler.scheduleNext(c); return }
         val fr = Store.NAMES_FR.getOrElse(idx) { "" }; val ar = Store.NAMES_AR.getOrElse(idx) { "" }
@@ -114,7 +115,7 @@ class AlarmReceiver : BroadcastReceiver() {
     fun silentChannel(c: Context): String {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (nm.getNotificationChannel("s_coran") == null)
-            nm.createNotificationChannel(NotificationChannel("s_coran", "Sakinati · Coran", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null); vibrationPattern = longArrayOf(0, 120); enableVibration(true); lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
+            nm.createNotificationChannel(NotificationChannel("s_coran", "Sakinati · Coran", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null); vibrationPattern = longArrayOf(0, 120); enableVibration(true); lockscreenVisibility = Notification.VISIBILITY_PUBLIC; enableLights(true); lightColor = 0xFF3FA66B.toInt() })
         return "s_coran"
     }
     fun channelFor(c: Context, snd: String): String {
@@ -125,7 +126,7 @@ class AlarmReceiver : BroadcastReceiver() {
             val uri = android.net.Uri.parse("android.resource://" + c.packageName + "/" + res)
             val aa = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build()
             nm.createNotificationChannel(NotificationChannel(id, "Sakinati · $snd", NotificationManager.IMPORTANCE_HIGH).apply {
-                setSound(uri, aa); vibrationPattern = longArrayOf(0, 120); enableVibration(true); lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
+                setSound(uri, aa); vibrationPattern = longArrayOf(0, 120); enableVibration(true); lockscreenVisibility = Notification.VISIBILITY_PUBLIC; enableLights(true); lightColor = 0xFF3FA66B.toInt() })
         }
         if (nm.getNotificationChannel("adhan") == null)
             nm.createNotificationChannel(NotificationChannel("adhan", "Adhan", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) })

@@ -33,6 +33,7 @@ object Scheduler {
             if (Store.qadaPray(c) > 0 && !haid) list += Ev(PrayerTimes.toMillis(day, t[5] + 0.75), "qadaP", day.get(Calendar.DAY_OF_YEAR))
             if (Store.on(c, "eau", true)) for (hh in listOf(9.0, 11.0, 13.5, 15.5, 17.5, 19.5)) list += Ev(PrayerTimes.toMillis(day, hh), "eau", (hh * 2).toInt() + day.get(Calendar.DAY_OF_YEAR))
             if (Store.on(c, "tasbih", true)) list += Ev(PrayerTimes.toMillis(day, 16.5), "tasbih", day.get(Calendar.DAY_OF_YEAR))
+            if (Store.on(c, "lockwall", false)) list += Ev(PrayerTimes.toMillis(day, 0.1), "lockwall", 0)
             list += Ev(PrayerTimes.toMillis(day, 10.0), "dua", day.get(Calendar.DAY_OF_YEAR) * 2)
             list += Ev(PrayerTimes.toMillis(day, 21.5), "dua", day.get(Calendar.DAY_OF_YEAR) * 2 + 1)
         }
