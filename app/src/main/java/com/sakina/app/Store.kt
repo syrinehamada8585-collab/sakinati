@@ -15,18 +15,26 @@ object Store {
     data class Place(val lat: Double, val lng: Double, val country: String?, val city: String)
 
     @SuppressLint("MissingPermission")
-    fun refreshLocation(c: Context): Place {
+    /** Dernière position connue (tous fournisseurs), utilisable sans Internet. */
+    @android.annotation.SuppressLint("MissingPermission")
+    fun lastKnown(c: Context): android.location.Location? = runCatching {
+        val lm = c.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+            .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+    }.getOrNull()
+    /** true si le nom de lieu a pu être trouvé (Internet) lors du dernier calcul. */
+    var lastGeoOk = false
+    fun refreshLocation(c: Context, fix: android.location.Location? = null): Place {
         val p = sp(c)
+        lastGeoOk = false
         try {
-            val lm = c.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-            val loc = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
-                .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+            val loc = fix ?: lastKnown(c)
             if (loc != null) {
                 var cc: String? = p.getString("cc", null); var city = p.getString("city", "") ?: ""
                 runCatching {
                     @Suppress("DEPRECATION")
                     val a = Geocoder(c, Locale.getDefault()).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()
-                    if (a != null) { cc = a.countryCode; city = a.locality ?: a.subAdminArea ?: a.adminArea ?: city }
+                    if (a != null) { cc = a.countryCode; city = a.locality ?: a.subAdminArea ?: a.adminArea ?: city; lastGeoOk = true }
                 }
                 p.edit().putFloat("lat", loc.latitude.toFloat()).putFloat("lng", loc.longitude.toFloat())
                     .putString("cc", cc).putString("city", city).apply()

@@ -68,22 +68,34 @@ class MainActivity : Activity() {
     private fun freshLocation() {
         if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
         val lm = getSystemService(android.location.LocationManager::class.java) ?: return
+        val send: (android.location.Location?) -> Unit = { fix ->
+            // Sans fix : dernière position connue ; sans rien : dernière position enregistrée. L'application ne s'arrête jamais.
+            val loc = fix ?: Store.lastKnown(this)
+            Thread {
+                val p = Store.refreshLocation(this, loc)
+                val js = org.json.JSONObject().put("lat", loc?.latitude ?: p.lat).put("lng", loc?.longitude ?: p.lng).put("cc", if (Store.lastGeoOk) (p.country ?: "") else "").put("city", if (Store.lastGeoOk) p.city else "").put("geo", Store.lastGeoOk).put("fresh", fix != null).toString()
+                runOnUiThread { web.evaluateJavascript("window.onPlace&&window.onPlace($js)", null); Scheduler.scheduleNext(this) }
+            }.start()
+        }
         val provider = listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.FUSED_PROVIDER)
-            .firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) } ?: return
-        val done: (android.location.Location?) -> Unit = { loc ->
-            if (loc != null) {
-                getSharedPreferences("sakina", MODE_PRIVATE).edit().putFloat("lat", loc.latitude.toFloat()).putFloat("lng", loc.longitude.toFloat()).apply()
-                Thread {
-                    val p = Store.refreshLocation(this)
-                    val js = org.json.JSONObject().put("lat", loc.latitude).put("lng", loc.longitude).put("cc", p.country ?: "").put("city", p.city).toString()
-                    runOnUiThread { web.evaluateJavascript("window.onPlace&&window.onPlace($js)", null); Scheduler.scheduleNext(this) }
-                }.start()
-            }
+            .firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        if (provider == null) {
+            // Localisation désactivée : on garde la dernière position et on propose de l'activer (une fois par jour).
+            send(null)
+            val sp = getSharedPreferences("sakina", MODE_PRIVATE); val today = java.time.LocalDate.now().toString()
+            if (sp.getString("askloc", "") != today) { sp.edit().putString("askloc", today).apply()
+                runCatching { android.app.AlertDialog.Builder(this).setMessage(Tx.t(this, "locOff") ?: "📍 Active la localisation pour des horaires exacts là où tu es. En attendant, Sakinati utilise ta dernière position.")
+                    .setPositiveButton("OK") { _, _ -> runCatching { startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } }.setNegativeButton("✕", null).show() } }
+            return
         }
+        var got = false
+        val once: (android.location.Location?) -> Unit = { if (!got) { got = true; send(it) } }
         runCatching {
-            if (Build.VERSION.SDK_INT >= 30) lm.getCurrentLocation(provider, null, mainExecutor) { done(it) }
-            else @Suppress("DEPRECATION") lm.requestSingleUpdate(provider, { done(it) }, mainLooper)
-        }
+            if (Build.VERSION.SDK_INT >= 30) lm.getCurrentLocation(provider, null, mainExecutor) { once(it) }
+            else @Suppress("DEPRECATION") lm.requestSingleUpdate(provider, { once(it) }, mainLooper)
+        }.onFailure { once(null) }
+        // Si aucun fix en 20 s (intérieur, sans réseau), on utilise la dernière position connue.
+        web.postDelayed({ once(null) }, 20000)
     }
     private var prevMp: android.media.MediaPlayer? = null
     private var prevName: String? = null
