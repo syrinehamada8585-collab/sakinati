@@ -1,0 +1,21 @@
+name: Fetch Makkah adhan (Wikimedia Commons, CC BY 3.0)
+on: workflow_dispatch
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: |
+          mkdir out
+          UA="SakinatiBot/1.0 (github.com/syrinehamada8585-collab/sakinati)"
+          curl -fsSL -A "$UA" -o out/m2012.webm "https://commons.wikimedia.org/wiki/Special:FilePath/Maghrib_Adhan_at_the_Masjid_al_Haram,_Mecca_-_25_Feb,_2012.webm"
+          curl -fsSL -A "$UA" -o out/m2013.webm "https://commons.wikimedia.org/wiki/Special:FilePath/Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm"
+          curl -fsSL -A "$UA" -o out/meta.json "https://commons.wikimedia.org/w/api.php?action=query&titles=File:Maghrib_Adhan_at_the_Masjid_al_Haram,_Mecca_-_25_Feb,_2012.webm|File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm&prop=imageinfo&iiprop=extmetadata&format=json"
+          for f in m2012 m2013; do ffmpeg -hide_banner -loglevel error -i out/$f.webm -vn -ac 1 -ar 44100 -b:a 96k out/$f.mp3; done
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adhan-makkah
+          path: |
+            out/*.mp3
+            out/meta.json
