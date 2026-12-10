@@ -77,6 +77,11 @@ object Store {
     fun adhanOn(c: Context) = sp(c).getBoolean("adhan", true)
     /** Son de l'adhan pour une prière précise (0..4), sinon réglage général. */
     fun endMin(c: Context) = sp(c).getInt("endmin", 20)
+    /** Son de l'adhan : "takbir" = « الله أكبر » seulement (court), "full" = adhan complet, "none" = notification sans son. */
+    fun adhanStyle(c: Context) = sp(c).getString("adhanStyle", "takbir") ?: "takbir"
+    fun setAdhanStyle(c: Context, v: String) = sp(c).edit().putString("adhanStyle", if (v in listOf("takbir", "full", "none")) v else "takbir").apply()
+    /** Migration 4.5 : son des rappels de prière = « الله أكبر ». */
+    fun migrate45(c: Context) { if (!sp(c).getBoolean("mig45", false)) sp(c).edit().putString("snd_rappel", "takbir").putBoolean("mig45", true).apply() }
     fun setEndMin(c: Context, m: Int) = sp(c).edit().putInt("endmin", m.coerceIn(5, 90)).apply()
     fun adhanOnFor(c: Context, k: Int) = sp(c).getBoolean("adhan_s$k", adhanOn(c))
     fun setAdhanOnFor(c: Context, k: Int, on: Boolean) = sp(c).edit().putBoolean("adhan_s$k", on).apply()
@@ -84,7 +89,7 @@ object Store {
     /** La prière j (0..4) est-elle déjà cochée aujourd'hui (ou jour d'excuse) ? */
     fun prayedNow(c: Context, j: Int): Boolean { val cal = java.util.Calendar.getInstance(); val k = "${cal.get(java.util.Calendar.YEAR)}-${cal.get(java.util.Calendar.MONTH) + 1}-${cal.get(java.util.Calendar.DAY_OF_MONTH)}"
         if (sp(c).getString("pday", "") != k) return false; if (sp(c).getBoolean("px", false) || on(c, "haid", false)) return true
-        return runCatching { org.json.JSONArray(sp(c).getString("pp", "[]")).optInt(j, 0) == 1 }.getOrDefault(false) }
+        return runCatching { org.json.JSONArray(sp(c).getString("pp", "[]")).optInt(j, 0) != 0 }.getOrDefault(false) }
     fun setAdhan(c: Context, on: Boolean) = sp(c).edit().putBoolean("adhan", on).apply()
     fun adhanUri(c: Context): String? = sp(c).getString("adhanUri", null)
     fun setAdhanUri(c: Context, u: String?) = sp(c).edit().putString("adhanUri", u).apply()

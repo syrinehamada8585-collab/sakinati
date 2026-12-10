@@ -35,6 +35,7 @@ class MainActivity : Activity() {
     }
 
     override fun onCreate(b: Bundle?) {
+        runCatching { Store.migrate45(this) }
         super.onCreate(b)
         web = WebView(this)
         web.settings.javaScriptEnabled = true; web.settings.domStorageEnabled = true
@@ -176,6 +177,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun takeQadaDone(): String = Store.takeDone(this@MainActivity)
         @JavascriptInterface fun takePrayed(): String = Store.takePrayed(this@MainActivity)
         @JavascriptInterface fun setPrayedToday(day: String, p: String, x: Boolean) = Store.setPrayed(this@MainActivity, day.take(12), p.take(40), x)
+        @JavascriptInterface fun getAdhanStyle(): String = Store.adhanStyle(this@MainActivity)
+        @JavascriptInterface fun setAdhanStyle(v: String) = Store.setAdhanStyle(this@MainActivity, v.take(10))
         @JavascriptInterface fun setEndMin(m: Int) { Store.setEndMin(this@MainActivity, m); Scheduler.scheduleNext(this@MainActivity) }
         @JavascriptInterface fun getEndMin(): Int = Store.endMin(this@MainActivity)
         @JavascriptInterface fun getAdhanFor(k: Int): Boolean = Store.adhanOnFor(this@MainActivity, k)
