@@ -33,7 +33,7 @@ object Store {
                 var cc: String? = p.getString("cc", null); var city = p.getString("city", "") ?: ""
                 runCatching {
                     @Suppress("DEPRECATION")
-                    val a = Geocoder(c, Locale.getDefault()).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()
+                    val a = Geocoder(c, Locale(lang(c).let { if (it == "auto") Locale.getDefault().language else it })).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()
                     if (a != null) { cc = a.countryCode; city = a.locality ?: a.subAdminArea ?: a.adminArea ?: city; lastGeoOk = true }
                 }
                 p.edit().putFloat("lat", loc.latitude.toFloat()).putFloat("lng", loc.longitude.toFloat())
