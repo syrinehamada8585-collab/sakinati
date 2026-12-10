@@ -70,4 +70,36 @@ object QuranAudio {
         if (s !in 1..114) return
         io.execute { for (a in 1..n.coerceIn(1, 286)) { download(c, rec, s, a); main.post { progress(a) } } }
     }
+
+    /** Récitateurs ajoutés (mp3quran.net, sourates entières) : fichier gardé sur le téléphone pour l'écoute sans Internet. */
+    private val FULL_OK = Regex("^https://[a-z0-9.]*mp3quran\\.net/[A-Za-z0-9_./-]{1,120}/$")
+    private fun fullFile(c: Context, url: String, s: Int) = File(File(c.filesDir, "full/" + Integer.toHexString(url.hashCode())).apply { mkdirs() }, "%03d.mp3".format(s))
+    fun hasFull(c: Context, url: String, s: Int) = FULL_OK.matches(url) && fullFile(c, url, s).let { it.exists() && it.length() > 10000 }
+    fun downloadFull(c: Context, url: String, s: Int, progress: (Int) -> Unit) {
+        if (!FULL_OK.matches(url) || s !in 1..114) return
+        io.execute {
+            val f = fullFile(c, url, s); if (f.exists() && f.length() > 10000) { main.post { progress(100) }; return@execute }
+            try {
+                val con = URL(url + "%03d.mp3".format(s)).openConnection() as HttpURLConnection
+                con.connectTimeout = 15000; con.readTimeout = 60000
+                val total = con.contentLength.toLong(); val tmp = File(f.path + ".part"); var done = 0L; var last = -1
+                con.inputStream.use { inp -> tmp.outputStream().use { out -> val buf = ByteArray(32768); while (true) { val n = inp.read(buf); if (n < 0) break; out.write(buf, 0, n); done += n
+                    if (total > 0) { val pc = (done * 99 / total).toInt(); if (pc != last) { last = pc; main.post { progress(pc) } } } } } }
+                tmp.renameTo(f); main.post { progress(100) }
+            } catch (e: Exception) { main.post { progress(-1) } }
+        }
+    }
+    /** Joue une sourate entière : le fichier local s'il existe, sinon en ligne. */
+    fun playFull(c: Context, url: String, s: Int, cb: (Boolean) -> Unit) {
+        if (!FULL_OK.matches(url) || s !in 1..114) { cb(false); return }
+        val my = ++token; stopPlayer()
+        val f = fullFile(c, url, s); val src = if (f.exists() && f.length() > 10000) f.path else url + "%03d.mp3".format(s)
+        try {
+            mp = MediaPlayer().apply {
+                setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                setDataSource(src); setOnCompletionListener { if (my == token) cb(true) }; setOnErrorListener { _, _, _ -> if (my == token) cb(false); true }
+                setOnPreparedListener { runCatching { if (speed != 1f) playbackParams = playbackParams.setSpeed(speed) }; it.start() }; prepareAsync()
+            }
+        } catch (e: Exception) { cb(false) }
+    }
 }

@@ -325,6 +325,9 @@ class MainActivity : Activity() {
             QuranAudio.play(this@MainActivity, rec, s, a) { ok -> web.evaluateJavascript("window.onAyahEnd&&window.onAyahEnd($ok)", null) }
         }
         @JavascriptInterface fun stopAudio() = runOnUiThread { QuranAudio.stop() }
+        @JavascriptInterface fun hasFull(url: String, s: Int): Boolean = QuranAudio.hasFull(this@MainActivity, url, s)
+        @JavascriptInterface fun dlFull(url: String, s: Int) = runOnUiThread { QuranAudio.downloadFull(this@MainActivity, url, s) { k -> web.evaluateJavascript("window.onDlProgress&&window.onDlProgress($s,$k,100)", null) } }
+        @JavascriptInterface fun playFull(url: String, s: Int) = runOnUiThread { QuranAudio.playFull(this@MainActivity, url, s) { ok -> web.evaluateJavascript("window.onFullEnd&&window.onFullEnd($ok)", null) } }
         @JavascriptInterface fun downloadSurah(rec: String, s: Int, n: Int) = runOnUiThread {
             QuranAudio.downloadSurah(this@MainActivity, rec, s, n) { k -> web.evaluateJavascript("window.onDlProgress&&window.onDlProgress($s,$k,$n)", null) }
         }
