@@ -44,7 +44,7 @@ object Store {
     }
     fun place(c: Context) = sp(c).let { Place(it.getFloat("lat", 36.8065f).toDouble(), it.getFloat("lng", 10.1815f).toDouble(), it.getString("cc", "TN"), it.getString("city", "Tunis") ?: "Tunis") }
     /** Son propre à Sakinati pour chaque type de rappel : rappel, adhkar, quran, dua. */
-    fun sound(c: Context, type: String) = sp(c).getString("snd_$type", when (type) { "rappel" -> "coran_salat"; "adhkar" -> "coran_ala"; "quran" -> "coran_tartil"; "dua" -> "coran_dua"; "eau" -> "goutte"; "tasbih" -> "coran_dhikr"; "qada" -> "nour"; else -> "doux" }) ?: "doux"
+    fun sound(c: Context, type: String) = sp(c).getString("snd_$type", when (type) { "rappel" -> "takbir"; "adhkar" -> "coran_ala"; "quran" -> "coran_tartil"; "dua" -> "coran_dua"; "eau" -> "goutte"; "tasbih" -> "coran_dhikr"; "qada" -> "nour"; else -> "doux" }) ?: "doux"
     fun setSound(c: Context, type: String, name: String) = sp(c).edit().putString("snd_$type", name).apply()
     fun clipRec(c: Context) = sp(c).getString("cliprec", "Alafasy_128kbps") ?: "Alafasy_128kbps"
     fun setClipRec(c: Context, v: String) = sp(c).edit().putString("cliprec", v).apply()

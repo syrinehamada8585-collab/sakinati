@@ -170,7 +170,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val type = t ?: when { title.contains("Adhkar") -> "adhkar"; title.contains("Coran") -> "quran"; else -> "rappel" }
         val snd = Store.sound(c, type)
-        val viaPlayer = ch != "adhan" && (Store.alarmMode(c) || snd.startsWith("coran_") || snd == "reveil")
+        val viaPlayer = ch != "adhan" && (Store.alarmMode(c) || snd.startsWith("coran_") || snd == "reveil" || snd == "takbir")
         val channel = when { ch == "adhan" -> { channelFor(c, "doux"); "adhan" }
             viaPlayer -> { channelFor(c, "doux"); silentChannel(c) }
             else -> channelFor(c, snd) }

@@ -57,7 +57,7 @@ class AdhanService : Service() {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(if ((fp != null || sndUri != null) && !Store.alarmMode(this@AdhanService)) AudioAttributes.USAGE_NOTIFICATION else AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 setDataSource(this@AdhanService, uri); setOnCompletionListener { if (sayText != null) speak() else stopAll() }; prepare(); start()
             }
-            android.os.Handler(mainLooper).postDelayed({ stopAll() }, if (snd == "reveil") 12000L else if (sndUri != null) 60000L else 240000L)
+            android.os.Handler(mainLooper).postDelayed({ if (snd == "takbir") { if (sayText != null) { runCatching { mp?.stop() }; speak() } else stopAll() } else stopAll() }, if (snd == "takbir") 9500L else if (snd == "reveil") 12000L else if (sndUri != null) 60000L else 240000L)
         } catch (e: Exception) { if (sayText != null) speak() else stopAll() }
         return START_NOT_STICKY
     }
@@ -85,6 +85,7 @@ class AdhanService : Service() {
     companion object {
         /** Son d'un rappel : nom interne (doux, cloche…, coran_*, reveil) résolu ici, jamais une adresse venue d'ailleurs. */
         fun resolveSound(c: Context, s: String): Uri? = when {
+            s == "takbir" -> resolveSound(c, "adhan_said")
             s == "reveil" -> RingtoneManager.getActualDefaultRingtoneUri(c, RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             s.startsWith("coran_") -> QuranAudio.clipFile(c, s)?.let { Uri.fromFile(it) } ?: resolveSound(c, "doux")
             else -> c.resources.getIdentifier(s, "raw", c.packageName).takeIf { it != 0 }?.let { Uri.parse("android.resource://${c.packageName}/$it") }

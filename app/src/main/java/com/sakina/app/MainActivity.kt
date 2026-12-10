@@ -100,7 +100,7 @@ class MainActivity : Activity() {
     private var prevMp: android.media.MediaPlayer? = null
     private var prevName: String? = null
     private fun stopPreview() {
-        val wasAlarm = prevName == "reveil"
+        val wasAlarm = prevName == "reveil" || prevName == "takbir"
         runCatching { prevMp?.stop() }; runCatching { prevMp?.release() }; prevMp = null; prevName = null
         if (wasAlarm) runCatching { startService(Intent(this, AdhanService::class.java).setAction("STOP")) }
     }
@@ -258,7 +258,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun previewSound(name: String) = runOnUiThread {
             stopPreview(); QuranAudio.stop(); runCatching { tts?.stop() }; web.evaluateJavascript("window.onExtStop&&onExtStop()", null)
             prevName = name
-            if (name == "reveil") { AdhanService.startSound(this@MainActivity, "Aperçu", "reveil"); return@runOnUiThread }
+            if (name == "reveil" || name == "takbir") { AdhanService.startSound(this@MainActivity, "Aperçu", name); return@runOnUiThread }
             val done: (android.media.MediaPlayer) -> Unit = { mp -> runCatching { mp.release() }; if (prevMp === mp) { prevMp = null; prevName = null }; web.evaluateJavascript("window.onPrevEnd&&onPrevEnd()", null) }
             QuranAudio.clipFile(this@MainActivity, name)?.let { f -> runCatching { prevMp = android.media.MediaPlayer().apply { setDataSource(f.path); setOnCompletionListener { done(it) }; prepare(); start() } }; return@runOnUiThread }
             if (name.startsWith("coran_")) { prevName = null; android.widget.Toast.makeText(this@MainActivity, "Téléchargement de la récitation… (Internet une seule fois)", android.widget.Toast.LENGTH_LONG).show(); QuranAudio.prefetchClips(this@MainActivity); web.evaluateJavascript("window.onPrevEnd&&onPrevEnd()", null); return@runOnUiThread }
