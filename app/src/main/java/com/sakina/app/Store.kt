@@ -54,7 +54,9 @@ object Store {
     fun setQadaPray(c: Context, n: Int) = sp(c).edit().putInt("qadapray", n.coerceIn(0, 100000)).apply()
     /** Rattrapages validés depuis la notification, transmis à l'application à la prochaine ouverture. */
     fun addDone(c: Context, t: String) = sp(c).edit().putInt("done_$t", sp(c).getInt("done_$t", 0) + 1).apply()
-    fun addPrayed(c: Context, d: String, j: Int) { val a = runCatching { org.json.JSONArray(sp(c).getString("prayed", "[]")) }.getOrDefault(org.json.JSONArray()); a.put(org.json.JSONObject().put("d", d).put("i", j)); sp(c).edit().putString("prayed", a.toString()).apply() }
+    fun addPrayed(c: Context, d: String, j: Int) { runCatching { if (sp(c).getString("pday", "") == d) { val p = org.json.JSONArray(sp(c).getString("pp", "[0,0,0,0,0]")); p.put(j, 1); sp(c).edit().putString("pp", p.toString()).apply() } else sp(c).edit().putString("pday", d).putString("pp", org.json.JSONArray(listOf(0,0,0,0,0).mapIndexed { i, v -> if (i == j) 1 else v }).toString()).apply() }
+        addPrayed0(c, d, j) }
+    private fun addPrayed0(c: Context, d: String, j: Int) { val a = runCatching { org.json.JSONArray(sp(c).getString("prayed", "[]")) }.getOrDefault(org.json.JSONArray()); a.put(org.json.JSONObject().put("d", d).put("i", j)); sp(c).edit().putString("prayed", a.toString()).apply() }
     fun takePrayed(c: Context): String { val v = sp(c).getString("prayed", "[]") ?: "[]"; sp(c).edit().putString("prayed", "[]").apply(); return v }
     fun takeDone(c: Context): String { val f = sp(c).getInt("done_f", 0); val p = sp(c).getInt("done_p", 0); sp(c).edit().putInt("done_f", 0).putInt("done_p", 0).apply(); return "{\"f\":$f,\"p\":$p}" }
     /** Rappels joués comme un réveil (volume du réveil, même en mode silencieux). Activé par défaut. */
@@ -73,6 +75,16 @@ object Store {
     fun setStyle(c: Context, v: String) = sp(c).edit().putString("nstyle", v).apply()
     fun asr(c: Context) = sp(c).getInt("asr", 1)
     fun adhanOn(c: Context) = sp(c).getBoolean("adhan", true)
+    /** Son de l'adhan pour une prière précise (0..4), sinon réglage général. */
+    fun endMin(c: Context) = sp(c).getInt("endmin", 20)
+    fun setEndMin(c: Context, m: Int) = sp(c).edit().putInt("endmin", m.coerceIn(5, 90)).apply()
+    fun adhanOnFor(c: Context, k: Int) = sp(c).getBoolean("adhan_s$k", adhanOn(c))
+    fun setAdhanOnFor(c: Context, k: Int, on: Boolean) = sp(c).edit().putBoolean("adhan_s$k", on).apply()
+    fun setPrayed(c: Context, day: String, p: String, x: Boolean) = sp(c).edit().putString("pday", day).putString("pp", p).putBoolean("px", x).apply()
+    /** La prière j (0..4) est-elle déjà cochée aujourd'hui (ou jour d'excuse) ? */
+    fun prayedNow(c: Context, j: Int): Boolean { val cal = java.util.Calendar.getInstance(); val k = "${cal.get(java.util.Calendar.YEAR)}-${cal.get(java.util.Calendar.MONTH) + 1}-${cal.get(java.util.Calendar.DAY_OF_MONTH)}"
+        if (sp(c).getString("pday", "") != k) return false; if (sp(c).getBoolean("px", false) || on(c, "haid", false)) return true
+        return runCatching { org.json.JSONArray(sp(c).getString("pp", "[]")).optInt(j, 0) == 1 }.getOrDefault(false) }
     fun setAdhan(c: Context, on: Boolean) = sp(c).edit().putBoolean("adhan", on).apply()
     fun adhanUri(c: Context): String? = sp(c).getString("adhanUri", null)
     fun setAdhanUri(c: Context, u: String?) = sp(c).edit().putString("adhanUri", u).apply()

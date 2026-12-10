@@ -162,7 +162,7 @@ class MainActivity : Activity() {
                 out.put(org.json.JSONObject().put("t", o.getLong("t")).put("title", o.getString("title").take(80)).put("body", o.getString("body").take(160))) } }
             Store.setOccasions(this@MainActivity, out.toString()); Scheduler.scheduleNext(this@MainActivity)
         }
-        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid" || k == "lockwall" || k == "dhikr" || k == "sadaqa") { Store.setOn(this@MainActivity, k, v); Scheduler.scheduleNext(this@MainActivity) } }
+        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid" || k == "lockwall" || k == "dhikr" || k == "sadaqa" || k == "endsoon") { Store.setOn(this@MainActivity, k, v); Scheduler.scheduleNext(this@MainActivity) } }
         @JavascriptInterface fun getOn(k: String): Boolean = Store.on(this@MainActivity, k, true)
         @JavascriptInterface fun setRamadanStart(t: Double) { Store.setRamadanStart(this@MainActivity, t.toLong()) }
         @JavascriptInterface fun setLang(l: String) { val ch = Store.lang(this@MainActivity) != l; Store.setLang(this@MainActivity, l); if (ch) runOnUiThread { freshLocation() } }
@@ -175,6 +175,11 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setQadaPray(n: Int) { val ch = Store.qadaPray(this@MainActivity) != n; Store.setQadaPray(this@MainActivity, n); if (ch) Scheduler.scheduleNext(this@MainActivity) }
         @JavascriptInterface fun takeQadaDone(): String = Store.takeDone(this@MainActivity)
         @JavascriptInterface fun takePrayed(): String = Store.takePrayed(this@MainActivity)
+        @JavascriptInterface fun setPrayedToday(day: String, p: String, x: Boolean) = Store.setPrayed(this@MainActivity, day.take(12), p.take(40), x)
+        @JavascriptInterface fun setEndMin(m: Int) { Store.setEndMin(this@MainActivity, m); Scheduler.scheduleNext(this@MainActivity) }
+        @JavascriptInterface fun getEndMin(): Int = Store.endMin(this@MainActivity)
+        @JavascriptInterface fun getAdhanFor(k: Int): Boolean = Store.adhanOnFor(this@MainActivity, k)
+        @JavascriptInterface fun setAdhanFor(k: Int, on: Boolean) = Store.setAdhanOnFor(this@MainActivity, k.coerceIn(0, 4), on)
         @JavascriptInterface fun setQadaLeft(n: Int) { val ch = Store.qadaLeft(this@MainActivity) != n; Store.setQadaLeft(this@MainActivity, n); if (ch) Scheduler.scheduleNext(this@MainActivity) }
         @JavascriptInterface fun stopSpeak() = runOnUiThread { runCatching { tts?.stop() } }
         /** Livres PDF : copiés dans l'espace privé de l'app, affichés page par page (PdfRenderer, sans Internet). */

@@ -23,6 +23,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val kind0 = i.getStringExtra("kind") ?: return; val idx = i.getIntExtra("idx", 0)
         val haid = Store.on(c, "haid", false) && (kind0 == "adhan" || kind0 == "before")
         if (haid && kind0 == "before") { Scheduler.scheduleNext(c); return }
+        if (kind0 == "endsoon" && Store.prayedNow(c, idx)) { Scheduler.scheduleNext(c); return }
         if (kind0 == "lockwall") { LockWall.apply(c); Scheduler.scheduleNext(c); return }
         val kind = if (haid) "haid" else kind0
         if (kind == "dua") { showDua(c, idx); Scheduler.scheduleNext(c); return }
@@ -30,7 +31,8 @@ class AlarmReceiver : BroadcastReceiver() {
         val pn = Tx.prayer(c, idx); fun t(k: String, d: String) = Tx.t(c, k) ?: d
         val (title, text, ch) = when (kind) {
             "before" -> Triple("🕌 " + t("before", "%p dans 15 min").replace("%p", pn), ar, "doux")
-            "adhan" -> Triple("🕌 $pn · $ar", t("now", "C'est l'heure de la prière"), "adhan")
+            "adhan" -> Triple("اللَّهُ أَكْبَرُ · $pn", t("now", "C'est l'heure de la prière") + " · $ar", "adhan")
+            "endsoon" -> { val p2 = Tx.prayer(c, listOf(0, 2, 3, 4, 5).getOrElse(idx) { 0 }); Triple(t("endT", "⏳ %p se termine dans 20 min").replace("%p", p2).replace("20", Store.endMin(c).toString()), t("endB", "Tu n'as pas encore coché %p : prie-la maintenant, à l'heure. 🤍").replace("%p", p2), "doux") }
             "adhkarM" -> Triple(t("adM", "☀️ Adhkar du matin"), t("heart", "5 minutes pour votre cœur"), "doux")
             "adhkarE" -> Triple(t("adE", "🌙 Adhkar du soir"), t("heart", "5 minutes pour votre cœur"), "doux")
             "occ" -> runCatching { val o = org.json.JSONArray(Store.occasions(c)).getJSONObject(idx); Triple(o.getString("title"), o.getString("body"), "doux") }.getOrElse { Triple("📅 Sakinati", t("occ", "Une occasion approche"), "doux") }
@@ -59,11 +61,13 @@ class AlarmReceiver : BroadcastReceiver() {
             else -> null }
         val art: Pair<String, String>? = when (kind) {
             "dhikr" -> DHIKR[Math.floorMod(idx, DHIKR.size)].let { it[0] to it[4] }
+            "adhan" -> "اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ\nحَيَّ عَلَى الصَّلَاةِ" to ("صلاة " + ar)
             "occ" -> runCatching { val o = org.json.JSONArray(Store.occasions(c)).getJSONObject(idx); o.optString("ar").takeIf { it.isNotBlank() }?.let { it to o.optString("src") } }.getOrNull()
             else -> null }
+        if (kind == "endsoon") { notify(c, title, text, "doux", "", null, null, listOf("p${idx}" to t("prayed", "✅ J'ai prié")), null, "endsoon", idx); Scheduler.scheduleNext(c); return }
         val acts = when (kind) { "qada" -> listOf("f" to t("doneF", "✅ J'ai jeûné aujourd'hui")); "qadaP" -> listOf("p" to t("doneP", "✅ J'en ai rattrapé une")); else -> null }
         notify(c, title, text, ch, (if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else if (kind == "occ") "#occ" else if (kind == "tasbih") "#tasbih" else if (kind == "qadaP") "#qadap" else if (kind == "haid") "#haid" else ""), typ, say, acts, art, kind, listOf(0, 2, 3, 4, 5).indexOf(idx))
-        if (kind == "adhan" && Store.adhanOn(c)) AdhanService.start(c, title, listOf(0, 2, 3, 4, 5).indexOf(idx))
+        if (kind == "adhan" && Store.adhanOnFor(c, listOf(0, 2, 3, 4, 5).indexOf(idx).coerceAtLeast(0))) AdhanService.start(c, title, listOf(0, 2, 3, 4, 5).indexOf(idx))
         Scheduler.scheduleNext(c)
     }
 
@@ -186,15 +190,17 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         val nid = when (t) { "qada" -> if (acts?.firstOrNull()?.first == "p") 8101 else 8100; else -> (System.currentTimeMillis() % 100000).toInt() }
         acts?.forEachIndexed { k, (code, label) ->
-            val pi = PendingIntent.getBroadcast(c, 8200 + k + (if (code == "p") 10 else 0), Intent(c, AlarmReceiver::class.java).setAction("QADA_DONE").putExtra("t", code), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val pj = Regex("^p(\\d)$").find(code)?.groupValues?.get(1)?.toInt()
+            val pi = if (pj != null) PendingIntent.getBroadcast(c, 9400 + pj, Intent(c, AlarmReceiver::class.java).setAction("PRAYED").putExtra("j", pj).putExtra("id", nid), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                else PendingIntent.getBroadcast(c, 8200 + k + (if (code == "p") 10 else 0), Intent(c, AlarmReceiver::class.java).setAction("QADA_DONE").putExtra("t", code), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             nb.addAction(Notification.Action.Builder(null, label, pi).build())
         }
-        if (acts != null) {
+        if (acts != null && kind != "endsoon") {
             val pl = PendingIntent.getBroadcast(c, 8300 + nid % 10, Intent(c, AlarmReceiver::class.java).setAction("QADA_LATER").putExtra("id", nid), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             nb.addAction(Notification.Action.Builder(null, Tx.t(c, "later") ?: "⏰ Plus tard", pl).build())
         }
         // Arrêter le son sans ouvrir l'application ; balayer la notification arrête aussi le son.
-        val sounding = (ch == "adhan" && kind == "adhan" && Store.adhanOn(c)) || viaPlayer
+        val sounding = (ch == "adhan" && kind == "adhan" && Store.adhanOnFor(c, prayIdx.coerceAtLeast(0))) || viaPlayer
         if (sounding) {
             val stop = PendingIntent.getService(c, 9100, Intent(c, AdhanService::class.java).setAction("STOP"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             nb.addAction(Notification.Action.Builder(null, Tx.t(c, "stopS") ?: "🔇 Arrêter le son", stop).build()).setDeleteIntent(stop)
