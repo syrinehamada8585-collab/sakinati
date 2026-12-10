@@ -83,6 +83,10 @@ object Store {
     fun adhanStyleFor(c: Context, k: Int) = sp(c).getString("adhanStyle_$k", null) ?: adhanStyle(c)
     fun setAdhanStyleFor(c: Context, k: Int, v: String) = sp(c).edit().putString("adhanStyle_$k", if (v in listOf("takbir", "full", "none")) v else "takbir").apply()
     /** Migration 4.5 : son des rappels de prière = « الله أكبر ». */
+    /** Muezzin : "makkah" (adhan du Haram de La Mecque, par défaut) ou "said" (Sheikh Said, Le Caire). */
+    fun muezzin(c: Context) = sp(c).getString("muezzin", "makkah") ?: "makkah"
+    fun setMuezzin(c: Context, v: String) = sp(c).edit().putString("muezzin", if (v == "said") "said" else "makkah").apply()
+    fun muezzinRaw(c: Context) = if (muezzin(c) == "said") "adhan_said" else "adhan_makkah"
     /** Mosquée favorite choisie : nom et minutes d'iqama après l'adhan (Fajr, Dhuhr, Asr, Maghrib, Isha). */
     fun setIqama(c: Context, name: String, arr: String) = sp(c).edit().putString("iqName", name.take(80)).putString("iqMin", arr.take(60)).apply()
     fun iqName(c: Context) = sp(c).getString("iqName", "") ?: ""
