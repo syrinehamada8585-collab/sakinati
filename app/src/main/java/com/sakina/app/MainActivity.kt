@@ -138,6 +138,15 @@ class MainActivity : Activity() {
             }.start()
             return
         }
+        if (req == 40) {
+            val u = data?.data
+            if (res == RESULT_OK && u != null) {
+                runCatching { contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                Store.setMuezzinFile(this, u.toString())
+                web.evaluateJavascript("window.onMuezzin&&onMuezzin()", null)
+            }
+            return
+        }
         if (req in 30..34) {
             val u = data?.data
             if (res == RESULT_OK && u != null) {
@@ -179,6 +188,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setPrayedToday(day: String, p: String, x: Boolean) = Store.setPrayed(this@MainActivity, day.take(12), p.take(40), x)
         @JavascriptInterface fun getMuezzin(): String = Store.muezzin(this@MainActivity)
         @JavascriptInterface fun setMuezzin(v: String) = Store.setMuezzin(this@MainActivity, v)
+        @JavascriptInterface fun pickMuezzin() = runOnUiThread { runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"), 40) } }
+        @JavascriptInterface fun hasMuezzinFile(): Boolean = Store.muezzinFile(this@MainActivity) != null
         @JavascriptInterface fun setIqama(name: String, arr: String) { Store.setIqama(this@MainActivity, name, arr); Scheduler.scheduleNext(this@MainActivity) }
         @JavascriptInterface fun getAdhanStyleFor(k: Int): String = Store.adhanStyleFor(this@MainActivity, k.coerceIn(0, 4))
         @JavascriptInterface fun setAdhanStyleFor(k: Int, v: String) = Store.setAdhanStyleFor(this@MainActivity, k.coerceIn(0, 4), v.take(10))

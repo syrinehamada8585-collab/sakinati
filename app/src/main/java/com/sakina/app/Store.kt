@@ -85,8 +85,13 @@ object Store {
     /** Migration 4.5 : son des rappels de prière = « الله أكبر ». */
     /** Muezzin : "makkah" (adhan du Haram de La Mecque, par défaut) ou "said" (Sheikh Said, Le Caire). */
     fun muezzin(c: Context) = sp(c).getString("muezzin", "makkah") ?: "makkah"
-    fun setMuezzin(c: Context, v: String) = sp(c).edit().putString("muezzin", if (v == "said") "said" else "makkah").apply()
+    /** Un seul muezzin pour toute l'app : on efface les anciens choix par prière et le son général. */
+    fun setMuezzin(c: Context, v: String) { val e = sp(c).edit().putString("muezzin", if (v in listOf("said", "custom")) v else "makkah").remove("adhanUri"); for (k in 0..4) e.remove("adhanUri$k"); e.apply() }
+    fun muezzinFile(c: Context): String? = sp(c).getString("muezzinFile", null)
+    fun setMuezzinFile(c: Context, u: String) { sp(c).edit().putString("muezzinFile", u).apply(); setMuezzin(c, "custom") }
     fun muezzinRaw(c: Context) = if (muezzin(c) == "said") "adhan_said" else "adhan_makkah"
+    /** Fichier choisi par l'utilisatrice (si « custom »), sinon null. */
+    fun muezzinUri(c: Context): String? = if (muezzin(c) == "custom") muezzinFile(c) else null
     /** Mosquée favorite choisie : nom et minutes d'iqama après l'adhan (Fajr, Dhuhr, Asr, Maghrib, Isha). */
     fun setIqama(c: Context, name: String, arr: String) = sp(c).edit().putString("iqName", name.take(80)).putString("iqMin", arr.take(60)).apply()
     fun iqName(c: Context) = sp(c).getString("iqName", "") ?: ""

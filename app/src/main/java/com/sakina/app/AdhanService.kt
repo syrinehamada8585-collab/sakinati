@@ -52,7 +52,7 @@ class AdhanService : Service() {
             val snd = i?.getStringExtra("snd")
             val sndUri: Uri? = snd?.let { resolveSound(this, it) }
             val fp = i?.getStringExtra("file")?.let { java.io.File(it) }?.takeIf { it.canonicalPath.startsWith(filesDir.canonicalPath) && it.exists() }
-            val uri: Uri = if (sndUri != null) sndUri else if (fp != null) Uri.fromFile(fp) else (if (k >= 0) Store.adhanUriFor(this, k) else Store.adhanUri(this))?.let { Uri.parse(it) } ?: resolveSound(this, Store.muezzinRaw(this)) ?: resolveSound(this, "adhan_said") ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            val uri: Uri = if (sndUri != null) sndUri else if (fp != null) Uri.fromFile(fp) else (Store.muezzinUri(this) ?: if (k >= 0) Store.adhanUriFor(this, k) else Store.adhanUri(this))?.let { Uri.parse(it) } ?: resolveSound(this, Store.muezzinRaw(this)) ?: resolveSound(this, "adhan_said") ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             mp = MediaPlayer().apply {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(if ((fp != null || sndUri != null) && !Store.alarmMode(this@AdhanService)) AudioAttributes.USAGE_NOTIFICATION else AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 setDataSource(this@AdhanService, uri); setOnCompletionListener { if (sayText != null) speak() else stopAll() }; prepare(); start()
@@ -85,7 +85,7 @@ class AdhanService : Service() {
     companion object {
         /** Son d'un rappel : nom interne (doux, cloche…, coran_*, reveil) résolu ici, jamais une adresse venue d'ailleurs. */
         fun resolveSound(c: Context, s: String): Uri? = when {
-            s == "takbir" -> resolveSound(c, Store.muezzinRaw(c)) ?: resolveSound(c, "adhan_said")
+            s == "takbir" -> Store.muezzinUri(c)?.let { Uri.parse(it) } ?: resolveSound(c, Store.muezzinRaw(c)) ?: resolveSound(c, "adhan_said")
             s == "reveil" -> RingtoneManager.getActualDefaultRingtoneUri(c, RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             s.startsWith("coran_") -> QuranAudio.clipFile(c, s)?.let { Uri.fromFile(it) } ?: resolveSound(c, "doux")
             else -> c.resources.getIdentifier(s, "raw", c.packageName).takeIf { it != 0 }?.let { Uri.parse("android.resource://${c.packageName}/$it") }
