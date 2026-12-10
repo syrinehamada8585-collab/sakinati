@@ -37,6 +37,9 @@ object Scheduler {
             // 20 min avant la fin de chaque prière (si elle n'est pas encore cochée)
             if (Store.on(c, "endsoon", true) && !Store.on(c, "haid", false)) { val f2 = t[0] + 24; val ends = listOf(t[1], t[3], t[4], t[5], (t[4] + f2) / 2)
                 for ((j, e) in ends.withIndex()) list += Ev(PrayerTimes.toMillis(day, e - Store.endMin(c) / 60.0), "endsoon", j) }
+            // Demander « as-tu prié ? » 40 min après l'adhan, puis après la fin du temps, si la prière n'est pas notée.
+            if (Store.on(c, "pcheck", true) && !Store.on(c, "haid", false)) { val f2 = t[0] + 24; val st = listOf(t[0], t[2], t[3], t[4], t[5]); val ends = listOf(t[1], t[3], t[4], t[5], (t[4] + f2) / 2)
+                for (j in 0..4) { list += Ev(PrayerTimes.toMillis(day, st[j] + 40 / 60.0), "pcheck", j); list += Ev(PrayerTimes.toMillis(day, ends[j] + 10 / 60.0), "plate", j) } }
             if (Store.on(c, "dhikr", true)) for ((k, hh) in listOf(11.25, 18.75).withIndex()) list += Ev(PrayerTimes.toMillis(day, hh), "dhikr", day.get(Calendar.DAY_OF_YEAR) * 2 + k)
             if (Store.on(c, "sadaqa", true) && day.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) list += Ev(PrayerTimes.toMillis(day, 10.5), "sadaqa", day.get(Calendar.WEEK_OF_YEAR))
             list += Ev(PrayerTimes.toMillis(day, 10.0), "dua", day.get(Calendar.DAY_OF_YEAR) * 2)

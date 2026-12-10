@@ -14,7 +14,7 @@ class AlarmReceiver : BroadcastReceiver() {
         if (i.action == "QADA_DONE") { qadaDone(c, i.getStringExtra("t") ?: return); return }
         if (i.action == "PRAYED") { val j = i.getIntExtra("j", -1); val cal = java.util.Calendar.getInstance()
             val key = "${cal.get(java.util.Calendar.YEAR)}-${cal.get(java.util.Calendar.MONTH) + 1}-${cal.get(java.util.Calendar.DAY_OF_MONTH)}"
-            Store.addPrayed(c, key, j); runCatching { c.startService(Intent(c, AdhanService::class.java).setAction("STOP")) }
+            Store.addPrayed(c, key, j, i.getIntExtra("v", 1)); runCatching { c.startService(Intent(c, AdhanService::class.java).setAction("STOP")) }
             (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(i.getIntExtra("id", 0)); return }
         if (i.action == "MUTE_KIND") { val k = i.getStringExtra("k") ?: return; if (k in setOf("eau", "tasbih", "dhikr", "sadaqa")) Store.setOn(c, k, false)
             runCatching { c.startService(Intent(c, AdhanService::class.java).setAction("STOP")) }
@@ -23,7 +23,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val kind0 = i.getStringExtra("kind") ?: return; val idx = i.getIntExtra("idx", 0)
         val haid = Store.on(c, "haid", false) && (kind0 == "adhan" || kind0 == "before")
         if (haid && kind0 == "before") { Scheduler.scheduleNext(c); return }
-        if (kind0 == "endsoon" && Store.prayedNow(c, idx)) { Scheduler.scheduleNext(c); return }
+        if ((kind0 == "endsoon" || kind0 == "pcheck" || kind0 == "plate") && Store.prayedNow(c, idx)) { Scheduler.scheduleNext(c); return }
         if (kind0 == "lockwall") { LockWall.apply(c); Scheduler.scheduleNext(c); return }
         val kind = if (haid) "haid" else kind0
         if (kind == "dua") { showDua(c, idx); Scheduler.scheduleNext(c); return }
@@ -65,6 +65,11 @@ class AlarmReceiver : BroadcastReceiver() {
             "occ" -> runCatching { val o = org.json.JSONArray(Store.occasions(c)).getJSONObject(idx); o.optString("ar").takeIf { it.isNotBlank() }?.let { it to o.optString("src") } }.getOrNull()
             else -> null }
         if (kind == "endsoon") { notify(c, title, text, "doux", "", null, null, listOf("p${idx}" to t("prayed", "✅ J'ai prié")), null, "endsoon", idx); Scheduler.scheduleNext(c); return }
+        if (kind == "pcheck" || kind == "plate") { val p2 = Tx.prayer(c, listOf(0, 2, 3, 4, 5).getOrElse(idx) { 0 })
+            val tt = if (kind == "pcheck") t("pcT", "🕌 As-tu prié %p ?").replace("%p", p2) else t("plT", "🕌 %p n'est pas encore notée").replace("%p", p2)
+            val bb = if (kind == "pcheck") t("pcB", "Note ta prière : ton suivi reste juste et t'encourage. 🤍") else t("plB", "Le temps est fini. Si tu l'as priée, note-la ; sinon prie-la maintenant (qada).")
+            val ac = if (kind == "pcheck") listOf("p${idx}" to t("onTime", "✅ À l'heure")) else listOf("p${idx}" to t("onTime", "✅ À l'heure"), "q${idx}" to t("late", "⏰ Après le temps (qada)"))
+            notify(c, tt, bb, "doux", "", null, null, ac, null, "endsoon", idx); Scheduler.scheduleNext(c); return }
         val acts = when (kind) { "qada" -> listOf("f" to t("doneF", "✅ J'ai jeûné aujourd'hui")); "qadaP" -> listOf("p" to t("doneP", "✅ J'en ai rattrapé une")); else -> null }
         notify(c, title, text, ch, (if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else if (kind == "occ") "#occ" else if (kind == "tasbih") "#tasbih" else if (kind == "qadaP") "#qadap" else if (kind == "haid") "#haid" else ""), typ, say, acts, art, kind, listOf(0, 2, 3, 4, 5).indexOf(idx))
         if (kind == "adhan" && Store.adhanOnFor(c, listOf(0, 2, 3, 4, 5).indexOf(idx).coerceAtLeast(0))) when (Store.adhanStyleFor(c, listOf(0, 2, 3, 4, 5).indexOf(idx).coerceAtLeast(0))) { "full" -> AdhanService.start(c, title, listOf(0, 2, 3, 4, 5).indexOf(idx)); "none" -> {}; else -> AdhanService.startSound(c, title, "takbir") }
@@ -190,8 +195,8 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         val nid = when (t) { "qada" -> if (acts?.firstOrNull()?.first == "p") 8101 else 8100; else -> (System.currentTimeMillis() % 100000).toInt() }
         acts?.forEachIndexed { k, (code, label) ->
-            val pj = Regex("^p(\\d)$").find(code)?.groupValues?.get(1)?.toInt()
-            val pi = if (pj != null) PendingIntent.getBroadcast(c, 9400 + pj, Intent(c, AlarmReceiver::class.java).setAction("PRAYED").putExtra("j", pj).putExtra("id", nid), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val pm = Regex("^([pq])(\\d)$").find(code); val pj = pm?.groupValues?.get(2)?.toInt(); val pv = if (pm?.groupValues?.get(1) == "q") 2 else 1
+            val pi = if (pj != null) PendingIntent.getBroadcast(c, 9400 + pj + (pv - 1) * 10, Intent(c, AlarmReceiver::class.java).setAction("PRAYED").putExtra("j", pj).putExtra("v", pv).putExtra("id", nid), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 else PendingIntent.getBroadcast(c, 8200 + k + (if (code == "p") 10 else 0), Intent(c, AlarmReceiver::class.java).setAction("QADA_DONE").putExtra("t", code), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             nb.addAction(Notification.Action.Builder(null, label, pi).build())
         }

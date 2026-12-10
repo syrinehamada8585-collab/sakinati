@@ -54,9 +54,9 @@ object Store {
     fun setQadaPray(c: Context, n: Int) = sp(c).edit().putInt("qadapray", n.coerceIn(0, 100000)).apply()
     /** Rattrapages validés depuis la notification, transmis à l'application à la prochaine ouverture. */
     fun addDone(c: Context, t: String) = sp(c).edit().putInt("done_$t", sp(c).getInt("done_$t", 0) + 1).apply()
-    fun addPrayed(c: Context, d: String, j: Int) { runCatching { if (sp(c).getString("pday", "") == d) { val p = org.json.JSONArray(sp(c).getString("pp", "[0,0,0,0,0]")); p.put(j, 1); sp(c).edit().putString("pp", p.toString()).apply() } else sp(c).edit().putString("pday", d).putString("pp", org.json.JSONArray(listOf(0,0,0,0,0).mapIndexed { i, v -> if (i == j) 1 else v }).toString()).apply() }
-        addPrayed0(c, d, j) }
-    private fun addPrayed0(c: Context, d: String, j: Int) { val a = runCatching { org.json.JSONArray(sp(c).getString("prayed", "[]")) }.getOrDefault(org.json.JSONArray()); a.put(org.json.JSONObject().put("d", d).put("i", j)); sp(c).edit().putString("prayed", a.toString()).apply() }
+    fun addPrayed(c: Context, d: String, j: Int, v: Int = 1) { runCatching { if (sp(c).getString("pday", "") == d) { val p = org.json.JSONArray(sp(c).getString("pp", "[0,0,0,0,0]")); p.put(j, v); sp(c).edit().putString("pp", p.toString()).apply() } else sp(c).edit().putString("pday", d).putString("pp", org.json.JSONArray(listOf(0,0,0,0,0).mapIndexed { i, x -> if (i == j) v else x }).toString()).apply() }
+        addPrayed0(c, d, j, v) }
+    private fun addPrayed0(c: Context, d: String, j: Int, v: Int = 1) { val a = runCatching { org.json.JSONArray(sp(c).getString("prayed", "[]")) }.getOrDefault(org.json.JSONArray()); a.put(org.json.JSONObject().put("d", d).put("i", j).put("v", v)); sp(c).edit().putString("prayed", a.toString()).apply() }
     fun takePrayed(c: Context): String { val v = sp(c).getString("prayed", "[]") ?: "[]"; sp(c).edit().putString("prayed", "[]").apply(); return v }
     fun takeDone(c: Context): String { val f = sp(c).getInt("done_f", 0); val p = sp(c).getInt("done_p", 0); sp(c).edit().putInt("done_f", 0).putInt("done_p", 0).apply(); return "{\"f\":$f,\"p\":$p}" }
     /** Rappels joués comme un réveil (volume du réveil, même en mode silencieux). Activé par défaut. */
