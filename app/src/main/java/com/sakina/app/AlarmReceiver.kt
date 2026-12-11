@@ -19,6 +19,9 @@ class AlarmReceiver : BroadcastReceiver() {
         if (i.action == "MUTE_KIND") { val k = i.getStringExtra("k") ?: return; if (k in setOf("eau", "tasbih", "dhikr", "sadaqa")) Store.setOn(c, k, false)
             runCatching { c.startService(Intent(c, AdhanService::class.java).setAction("STOP")) }
             (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(i.getIntExtra("id", 0)); Scheduler.scheduleNext(c); return }
+        if (i.action == "LATER") { val j = i.getIntExtra("j", 0); (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(i.getIntExtra("id", 0))
+            runCatching { val am = c.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager; val pi = PendingIntent.getBroadcast(c, 9600 + j, Intent(c, AlarmReceiver::class.java).putExtra("kind", "pcheck").putExtra("idx", j), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 20 * 60000L, pi) }; return }
         if (i.action == "QADA_LATER") { (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(i.getIntExtra("id", 0)); return }
         val kind0 = i.getStringExtra("kind") ?: return; val idx = i.getIntExtra("idx", 0)
         val haid = Store.on(c, "haid", false) && (kind0 == "adhan" || kind0 == "before")
@@ -75,7 +78,7 @@ class AlarmReceiver : BroadcastReceiver() {
         if (kind == "pcheck" || kind == "plate") { val p2 = Tx.prayer(c, listOf(0, 2, 3, 4, 5).getOrElse(idx) { 0 })
             val tt = if (kind == "pcheck") t("pcT", "🕌 As-tu prié %p ?").replace("%p", p2) else t("plT", "🕌 %p n'est pas encore notée").replace("%p", p2)
             val bb = if (kind == "pcheck") t("pcB", "Note ta prière : ton suivi reste juste et t'encourage. 🤍") else t("plB", "Le temps est fini. Si tu l'as priée, note-la ; sinon prie-la maintenant (qada).")
-            val ac = if (kind == "pcheck") listOf("p${idx}" to t("onTime", "✅ À l'heure")) else listOf("p${idx}" to t("onTime", "✅ À l'heure"), "q${idx}" to t("late", "⏰ Après le temps (qada)"))
+            val ac = if (kind == "pcheck") listOf("p${idx}" to t("onTime", "✅ À l'heure"), "l${idx}" to t("later", "⏰ Rappelle-moi plus tard")) else listOf("p${idx}" to t("onTime", "✅ À l'heure"), "q${idx}" to t("late", "⏰ Après le temps (qada)"))
             notify(c, tt, bb, "doux", "", null, null, ac, null, "endsoon", idx); Scheduler.scheduleNext(c); return }
         val acts = when (kind) { "qada" -> listOf("f" to t("doneF", "✅ J'ai jeûné aujourd'hui")); "qadaP" -> listOf("p" to t("doneP", "✅ J'en ai rattrapé une")); else -> null }
         notify(c, title, text, ch, (if (kind == "adhkarM") "#matin" else if (kind == "adhkarE") "#soir" else if (kind == "qada") "#qada" else if (kind == "occ") "#occ" else if (kind == "tasbih") "#tasbih" else if (kind == "qadaP") "#qadap" else if (kind == "haid") "#haid" else ""), typ, say, acts, art, kind, listOf(0, 2, 3, 4, 5).indexOf(idx))
@@ -206,7 +209,9 @@ class AlarmReceiver : BroadcastReceiver() {
         val nid = when (t) { "qada" -> if (acts?.firstOrNull()?.first == "p") 8101 else 8100; else -> (System.currentTimeMillis() % 100000).toInt() }
         acts?.forEachIndexed { k, (code, label) ->
             val pm = Regex("^([pq])(\\d)$").find(code); val pj = pm?.groupValues?.get(2)?.toInt(); val pv = if (pm?.groupValues?.get(1) == "q") 2 else 1
-            val pi = if (pj != null) PendingIntent.getBroadcast(c, 9400 + pj + (pv - 1) * 10, Intent(c, AlarmReceiver::class.java).setAction("PRAYED").putExtra("j", pj).putExtra("v", pv).putExtra("id", nid), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val lm = Regex("^l(\\d)$").find(code)
+            val pi = if (lm != null) PendingIntent.getBroadcast(c, 9500 + lm.groupValues[1].toInt(), Intent(c, AlarmReceiver::class.java).setAction("LATER").putExtra("j", lm.groupValues[1].toInt()).putExtra("id", nid), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                else if (pj != null) PendingIntent.getBroadcast(c, 9400 + pj + (pv - 1) * 10, Intent(c, AlarmReceiver::class.java).setAction("PRAYED").putExtra("j", pj).putExtra("v", pv).putExtra("id", nid), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 else PendingIntent.getBroadcast(c, 8200 + k + (if (code == "p") 10 else 0), Intent(c, AlarmReceiver::class.java).setAction("QADA_DONE").putExtra("t", code), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             nb.addAction(Notification.Action.Builder(null, label, pi).build())
         }
@@ -223,6 +228,8 @@ class AlarmReceiver : BroadcastReceiver() {
         if (kind == "adhan" && prayIdx >= 0) {
             val pr = PendingIntent.getBroadcast(c, 9300 + prayIdx, Intent(c, AlarmReceiver::class.java).setAction("PRAYED").putExtra("j", prayIdx).putExtra("id", nid), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             nb.addAction(Notification.Action.Builder(null, Tx.t(c, "prayed") ?: "✅ J'ai prié", pr).build())
+            val lt = PendingIntent.getBroadcast(c, 9500 + prayIdx, Intent(c, AlarmReceiver::class.java).setAction("LATER").putExtra("j", prayIdx).putExtra("id", nid), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            nb.addAction(Notification.Action.Builder(null, Tx.t(c, "later") ?: "⏰ Rappelle-moi plus tard", lt).build())
         }
         if (kind in setOf("eau", "tasbih", "dhikr", "sadaqa")) {
             val mute = PendingIntent.getBroadcast(c, 9200 + kind.length, Intent(c, AlarmReceiver::class.java).setAction("MUTE_KIND").putExtra("k", kind).putExtra("id", nid), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
