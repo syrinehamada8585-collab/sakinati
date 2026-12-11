@@ -63,7 +63,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("hash")?.takeIf { it.isNotEmpty() }?.let { web.loadUrl("file:///android_asset/index.html$it") } }
     override fun onPause() { super.onPause(); stopPreview() }
     override fun onResume() { super.onResume(); Scheduler.scheduleNext(this); freshLocation(); QuranAudio.prefetchClips(this)
-        runCatching { PrayerWidget.updateAll(this) }; runCatching { if (Store.on(this, "lockwall", true)) LockWall.apply(this) } }
+        runCatching { PrayerWidget.updateAll(this) }; AyahWidget.updateAll(this); runCatching { if (Store.on(this, "lockwall", true)) LockWall.apply(this) } }
 
     /** À chaque ouverture : position GPS fraîche, puis l'application recalcule tout (horaires, qibla, méthode du pays). */
     @android.annotation.SuppressLint("MissingPermission")
@@ -334,6 +334,7 @@ class MainActivity : Activity() {
             runCatching { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t.take(5000)), "Sakinati")) }
         }
         /** Écran verrouillé : doua ou verset du jour (option, désactivée par défaut). */
+        @JavascriptInterface fun pinAyahWidget(): Boolean = runCatching { val m = android.appwidget.AppWidgetManager.getInstance(this@MainActivity); if (Build.VERSION.SDK_INT >= 26 && m.isRequestPinAppWidgetSupported) m.requestPinAppWidget(android.content.ComponentName(this@MainActivity, AyahWidget::class.java), null, null) else false }.getOrDefault(false)
         @JavascriptInterface fun pinWidget(): Boolean = runCatching { val m = android.appwidget.AppWidgetManager.getInstance(this@MainActivity); if (Build.VERSION.SDK_INT >= 26 && m.isRequestPinAppWidgetSupported) m.requestPinAppWidget(android.content.ComponentName(this@MainActivity, PrayerWidget::class.java), null, null) else false }.getOrDefault(false)
         @JavascriptInterface fun setLockWall(on: Boolean): Boolean { Store.setOn(this@MainActivity, "lockwall", on); return if (on) { val ok = LockWall.apply(this@MainActivity); Scheduler.scheduleNext(this@MainActivity); ok } else { LockWall.clear(this@MainActivity); true } }
         @JavascriptInterface fun stopPreviewSound() = runOnUiThread { stopPreview() }
