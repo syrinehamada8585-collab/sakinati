@@ -27,11 +27,14 @@ object LockWall {
         "وَاسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ" to "البقرة 45",
         "لَا تَقْنَطُوا مِنْ رَحْمَةِ اللَّهِ" to "الزمر 53",
         "رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِنْ ذُرِّيَّتِي" to "إبراهيم 40",
-        "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ" to "الأحزاب 56",
+        "إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ" to "الأحزاب 56",
         "وَهُوَ مَعَكُمْ أَيْنَ مَا كُنْتُمْ" to "الحديد 4",
         "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ" to "البخاري 4205",
         "إِنَّ اللَّهَ مَعَ الصَّابِرِينَ" to "البقرة 153",
         "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ" to "البخاري 6307")
+
+    /** Texte du jour (le même que le fond d'écran), pour la notification permanente de l'écran verrouillé. */
+    fun today(): Pair<String, String> = TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % TEXTS.size]
 
     fun apply(c: Context): Boolean = runCatching {
         if (Build.VERSION.SDK_INT < 24) return false

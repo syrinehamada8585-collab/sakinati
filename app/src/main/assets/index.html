@@ -1393,7 +1393,7 @@ $('#sAsr').addEventListener('change',e=>{S.asr=+e.target.value;store.set('asr',S
 ['cLat','cLng','cTz'].forEach(id=>$('#'+id).addEventListener('change',e=>{const k={cLat:'lat',cLng:'lng',cTz:'tz'}[id],v=parseFloat(e.target.value);if(!isNaN(v)){S.cust[k]=v;store.set('cust',S.cust);header();renderPray();renderQibla()}}));
 $('#offs').addEventListener('change',e=>{const i=e.target.dataset.off;if(i==null)return;S.offs[+i]=Math.max(-30,Math.min(30,parseInt(e.target.value)||0));store.set('offs',S.offs);renderPray()});
 
-androidPlace();try{$('#verTxt').textContent=AND?'Android 4.7.2':(window.sakinaDesktop?'Ordinateur 4.7.2':'Web')}catch(e){}if(AND){$('#andCard').classList.remove('hidden');$('#icsCard').classList.add('hidden')}else if(!window.claude){$('#icsCard').classList.add('hidden')}
+androidPlace();try{$('#verTxt').textContent=AND?'Android 4.7.3':(window.sakinaDesktop?'Ordinateur 4.7.3':'Web')}catch(e){}if(AND){$('#andCard').classList.remove('hidden');$('#icsCard').classList.add('hidden')}else if(!window.claude){$('#icsCard').classList.add('hidden')}
 setInterval(()=>{if(!$('#app').classList.contains('hidden')){renderPray();ramLine();if(new Date().getSeconds()===0)autoTime();if(TB.day!==todayKey()){TB.day=todayKey();TB.tot=0;renderTasbih()}}},1000);
 function qfList(){return store.get('qfast',[]).filter(x=>x&&typeof x.d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.d))}
 function renderQF(){const l=CL(),ls=qfList(),left=ls.filter(x=>!x.ok).length;

@@ -65,7 +65,7 @@ class PrayerWidget : AppWidgetProvider() {
             if (nm.getNotificationChannel("ongoing") == null) nm.createNotificationChannel(android.app.NotificationChannel("ongoing", Tx.t(c, "ongCh") ?: "Horaires du jour", android.app.NotificationManager.IMPORTANCE_LOW).apply { setSound(null, null); enableVibration(false); setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC })
             val title = "⏳ " + (Tx.t(c, "nextIn") ?: "%p dans").replace("%p", next)
             val n = android.app.Notification.Builder(c, "ongoing").setSmallIcon(R.drawable.ic_sakina).setContentTitle(title)
-                .setContentText("$place · 🌙 $hij · ☀️ $sun").setStyle(android.app.Notification.BigTextStyle().bigText("$line\n$place · 🌙 $hij · ☀️ $sun"))
+                .setContentText("$place · 🌙 $hij · ☀️ $sun").setStyle(android.app.Notification.BigTextStyle().bigText(LockWall.today().let { (t, r) -> "$line\n$place · 🌙 $hij · ☀️ $sun\n\n📖 $r\n$t" }))
                 .setWhen(target).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true).setOngoing(true).setOnlyAlertOnce(true)
                 .setColor(0xFF0E4A37.toInt()).setVisibility(android.app.Notification.VISIBILITY_PUBLIC)
                 .setContentIntent(PendingIntent.getActivity(c, 3, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).build()
