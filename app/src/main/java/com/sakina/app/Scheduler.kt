@@ -28,7 +28,11 @@ object Scheduler {
             list += Ev(PrayerTimes.toMillis(day, 20.0), "quran", 0)
             // Rattrapage : un rappel chaque soir tant qu'il reste des jours (pas pendant les jours d'excuse).
             val haid = Store.on(c, "haid", false)
+            // Jeûne du jour indiqué dans l'appli (Ramadan ou surérogatoire) : rappel 5 min avant le Maghrib avec la dou'a de l'iftar.
+            if (!haid && Store.fastDay(c) == "%04d%02d%02d".format(day.get(Calendar.YEAR), day.get(Calendar.MONTH) + 1, day.get(Calendar.DAY_OF_MONTH))) list += Ev(PrayerTimes.toMillis(day, t[4]) - 5 * 60000, "iftar", day.get(Calendar.DAY_OF_YEAR))
             if (Store.qadaLeft(c) > 0 && !haid) list += Ev(PrayerTimes.toMillis(day, 20.25), "qada", day.get(Calendar.DAY_OF_YEAR))
+            // Période d'excuse : à partir du 3e jour, chaque matin, « As-tu vu la pureté ? » (ghusl puis prière).
+            if (haid && Store.gender(c) != "m") { val d0 = Store.haidDay(c); val av = Store.sp(c).getInt("haid_avg", 0); if (d0 == 0 || d0 + d >= maxOf(3, av - 1)) list += Ev(PrayerTimes.toMillis(day, t[1] + 1.0), "haidChk", day.get(Calendar.DAY_OF_YEAR)) }
             // Prières à rattraper : 45 min après le Isha, chaque jour.
             if (Store.qadaPray(c) > 0 && !haid) list += Ev(PrayerTimes.toMillis(day, t[5] + 0.75), "qadaP", day.get(Calendar.DAY_OF_YEAR))
             if (Store.on(c, "eau", true)) for (hh in listOf(9.0, 11.0, 13.5, 15.5, 17.5, 19.5)) list += Ev(PrayerTimes.toMillis(day, hh), "eau", (hh * 2).toInt() + day.get(Calendar.DAY_OF_YEAR))

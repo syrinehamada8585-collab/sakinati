@@ -95,6 +95,12 @@ object Store {
     fun adhanStyleFor(c: Context, k: Int) = sp(c).getString("adhanStyle_$k", null) ?: adhanStyle(c)
     fun setAdhanStyleFor(c: Context, k: Int, v: String) = sp(c).edit().putString("adhanStyle_$k", if (v in listOf("takbir", "full", "none")) v else "takbir").apply()
     /** Migration 4.5 : son des rappels de prière = « الله أكبر ». */
+    /** Jour de la période d'excuse (1, 2, 3…), 0 si inconnu. Reste sur le téléphone. */
+    fun fastDay(c: Context): String = sp(c).getString("fast_day", "") ?: ""
+    fun setFastDay(c: Context, d: String) = sp(c).edit().putString("fast_day", d.take(8)).apply()
+    fun haidDay(c: Context): Int { val t = sp(c).getLong("haid_s", 0L); if (t <= 0L || !on(c, "haid", false)) return 0
+        val a = java.util.Calendar.getInstance().apply { timeInMillis = t; set(java.util.Calendar.HOUR_OF_DAY, 12) }; val b = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 12) }
+        return ((b.timeInMillis - a.timeInMillis) / 86400000L).toInt() + 1 }
     fun gender(c: Context) = sp(c).getString("gender", "") ?: ""
     fun setGender(c: Context, v: String) = sp(c).edit().putString("gender", if (v == "f" || v == "m") v else "").apply()
     /** Muezzin : "makkah" (adhan du Haram de La Mecque, par défaut) ou "said" (Sheikh Said, Le Caire). */

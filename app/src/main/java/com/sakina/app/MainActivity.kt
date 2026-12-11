@@ -195,7 +195,7 @@ class MainActivity : Activity() {
                 out.put(org.json.JSONObject().put("t", o.getLong("t")).put("title", o.getString("title").take(80)).put("body", o.getString("body").take(160))) } }
             Store.setOccasions(this@MainActivity, out.toString()); Scheduler.scheduleNext(this@MainActivity)
         }
-        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid" || k == "lockwall" || k == "dhikr" || k == "sadaqa" || k == "endsoon" || k == "pcheck" || k == "ongoing") { Store.setOn(this@MainActivity, k, v); Scheduler.scheduleNext(this@MainActivity) } }
+        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid" || k == "lockwall" || k == "dhikr" || k == "sadaqa" || k == "endsoon" || k == "pcheck" || k == "ongoing") { Store.setOn(this@MainActivity, k, v); if (k == "haid") { val e = Store.sp(this@MainActivity).edit(); if (v) { if (!Store.sp(this@MainActivity).contains("haid_s")) e.putLong("haid_s", System.currentTimeMillis()) } else e.remove("haid_s"); e.apply() }; Scheduler.scheduleNext(this@MainActivity) } }
         /** État des réglages qui empêchent les notifications d'arriver (toutes versions d'Android, Samsung compris). */
         @JavascriptInterface fun notifStatus(): String {
             val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
@@ -395,6 +395,15 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun stopAudio() = runOnUiThread { QuranAudio.stop() }
         @JavascriptInterface fun ayahPos(): String = QuranAudio.pos()
+        @JavascriptInterface fun setExactAudio(on: Boolean) { QuranAudio.exact = on }
+        /** Temps des mots (Quran.com, lecture seule) : seulement api.quran.com, résultat renvoyé à la page. */
+        @JavascriptInterface fun qcSeg(id: Int, su: Int) { if (id !in 1..20 || su !in 1..114) return
+            Thread { val txt = runCatching { val con = java.net.URL("https://api.quran.com/api/v4/recitations/$id/by_chapter/$su?fields=segments&per_page=300").openConnection() as java.net.HttpURLConnection
+                con.connectTimeout = 15000; con.readTimeout = 30000; con.inputStream.bufferedReader().use { it.readText() } }.getOrNull() ?: return@Thread
+                val b64 = android.util.Base64.encodeToString(txt.toByteArray(), android.util.Base64.NO_WRAP)
+                runOnUiThread { web.evaluateJavascript("window.onSeg&&onSeg($id,$su,'$b64')", null) } }.start() }
+        @JavascriptInterface fun setHaidAvg(n: Int) { if (n in 0..15 && Store.sp(this@MainActivity).getInt("haid_avg", -1) != n) { Store.sp(this@MainActivity).edit().putInt("haid_avg", n).apply(); Scheduler.scheduleNext(this@MainActivity) } }
+        @JavascriptInterface fun setFastDay(d: String) { if (d.isEmpty() || Regex("^\\d{8}$").matches(d)) { Store.setFastDay(this@MainActivity, d); Scheduler.scheduleNext(this@MainActivity) } }
         @JavascriptInterface fun hasFull(url: String, s: Int): Boolean = QuranAudio.hasFull(this@MainActivity, url, s)
         @JavascriptInterface fun dlFull(url: String, s: Int) = runOnUiThread { QuranAudio.downloadFull(this@MainActivity, url, s) { k -> web.evaluateJavascript("window.onDlProgress&&window.onDlProgress($s,$k,100)", null) } }
         @JavascriptInterface fun playFull(url: String, s: Int) = runOnUiThread { QuranAudio.playFull(this@MainActivity, url, s) { ok -> web.evaluateJavascript("window.onFullEnd&&window.onFullEnd($ok)", null) } }

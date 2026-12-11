@@ -25,7 +25,16 @@ object QuranAudio {
     fun clipFile(c: Context, name: String): File? = CLIPS[name]?.let { (s, a) -> file(c, Store.clipRec(c), s, a).takeIf { it.exists() && it.length() > 1000 } }
     fun prefetchClips(c: Context) = io.execute { val r = Store.clipRec(c); for ((s, a) in CLIPS.values) download(c, r, s, a) }
     private fun safe(rec: String) = if (rec in RECS) rec else "Alafasy_128kbps"
-    private fun file(c: Context, rec: String, s: Int, a: Int) = File(File(c.filesDir, "audio/${safe(rec)}").apply { mkdirs() }, name(s, a))
+    /** Récitations de Quran.com avec temps exacts de chaque mot : même fichier audio que les temps, pour un suivi mot à mot exact. */
+    private val EXACT = mapOf("Alafasy_128kbps" to "https://verses.quran.com/Alafasy/mp3/", "Abdul_Basit_Murattal_192kbps" to "https://verses.quran.com/AbdulBaset/Murattal/mp3/",
+        "Abdul_Basit_Mujawwad_128kbps" to "https://verses.quran.com/AbdulBaset/Mujawwad/mp3/", "Abdurrahmaan_As-Sudais_192kbps" to "https://verses.quran.com/Sudais/mp3/",
+        "Abu_Bakr_Ash-Shaatree_128kbps" to "https://verses.quran.com/Shatri/mp3/", "Hani_Rifai_192kbps" to "https://verses.quran.com/Rifai/mp3/",
+        "Husary_128kbps" to "https://mirrors.quranicaudio.com/everyayah/Husary_64kbps/", "Husary_Muallim_128kbps" to "https://mirrors.quranicaudio.com/everyayah/Husary_Muallim_128kbps/",
+        "Minshawy_Mujawwad_192kbps" to "https://verses.quran.com/Minshawi/Mujawwad/mp3/", "Minshawy_Murattal_128kbps" to "https://verses.quran.com/Minshawi/Murattal/mp3/",
+        "Saood_ash-Shuraym_128kbps" to "https://verses.quran.com/Shuraym/mp3/")
+    fun hasExact(rec: String) = rec in EXACT
+    var exact = true
+    private fun file(c: Context, rec: String, s: Int, a: Int) = File(File(c.filesDir, "audio/" + (if (exact && rec in EXACT) "qc_" else "") + safe(rec)).apply { mkdirs() }, name(s, a))
 
     fun cached(c: Context, rec: String, s: Int, a: Int) = file(c, rec, s, a).let { it.exists() && it.length() > 1000 }
 
@@ -33,7 +42,8 @@ object QuranAudio {
         val f = file(c, rec, s, a)
         if (f.exists() && f.length() > 1000) return f
         return try {
-            val con = URL("https://everyayah.com/data/${safe(rec)}/${name(s, a)}").openConnection() as HttpURLConnection
+            val base = if (exact) EXACT[rec] else null
+            val con = URL((base ?: "https://everyayah.com/data/${safe(rec)}/") + name(s, a)).openConnection() as HttpURLConnection
             con.connectTimeout = 15000; con.readTimeout = 30000
             val tmp = File(f.path + ".part")
             con.inputStream.use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
