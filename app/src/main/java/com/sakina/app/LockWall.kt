@@ -36,7 +36,20 @@ object LockWall {
     /** Texte du jour (le même que le fond d'écran), pour la notification permanente de l'écran verrouillé. */
     fun today(): Pair<String, String> = TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % TEXTS.size]
 
+    /** Petite carte sur l'écran verrouillé (notification discrète), sans toucher au fond d'écran. */
     fun apply(c: Context): Boolean = runCatching {
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        if (nm.getNotificationChannel("ayah") == null) nm.createNotificationChannel(android.app.NotificationChannel("ayah", "آية اليوم", android.app.NotificationManager.IMPORTANCE_LOW).apply { setSound(null, null); enableVibration(false); setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC })
+        val (t, r) = today()
+        val n = android.app.Notification.Builder(c, "ayah").setSmallIcon(R.drawable.ic_sakina).setContentTitle("📖 $r").setContentText(t)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(t)).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
+            .setColor(0xFF0E4A37.toInt()).setVisibility(android.app.Notification.VISIBILITY_PUBLIC)
+            .setContentIntent(android.app.PendingIntent.getActivity(c, 5, android.content.Intent(c, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)).build()
+        nm.notify(4243, n); true
+    }.getOrDefault(false)
+
+    /** Ancienne version (fond d'écran entier) — gardée mais plus utilisée. */
+    fun applyWall(c: Context): Boolean = runCatching {
         if (Build.VERSION.SDK_INT < 24) return false
         val dm = c.resources.displayMetrics
         val w = dm.widthPixels.coerceIn(720, 1440); val h = dm.heightPixels.coerceIn(1280, 3200)
@@ -67,5 +80,6 @@ object LockWall {
         true
     }.getOrDefault(false)
 
-    fun clear(c: Context) { runCatching { if (Build.VERSION.SDK_INT >= 24) WallpaperManager.getInstance(c).clear(WallpaperManager.FLAG_LOCK) } }
+    fun clear(c: Context) { runCatching { (c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(4243) }; clearWall(c) }
+    fun clearWall(c: Context) { runCatching { if (Build.VERSION.SDK_INT >= 24) WallpaperManager.getInstance(c).clear(WallpaperManager.FLAG_LOCK) } }
 }
