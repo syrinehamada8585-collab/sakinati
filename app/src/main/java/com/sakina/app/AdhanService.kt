@@ -68,10 +68,9 @@ class AdhanService : Service() {
         tts = android.speech.tts.TextToSpeech(this) { st ->
             val e = tts
             if (st != android.speech.tts.TextToSpeech.SUCCESS || e == null) { stopAll(); return@TextToSpeech }
-            val r = e.setLanguage(java.util.Locale("ar"))
+            val r = Voice.apply(this, e, java.util.Locale("ar"))
             if (r < 0) { stopAll(); return@TextToSpeech }
             e.setAudioAttributes(AudioAttributes.Builder().setUsage(if (Store.alarmMode(this)) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-            e.setSpeechRate(0.85f)
             e.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
                 override fun onDone(id: String?) { android.os.Handler(mainLooper).post { stopAll() } }

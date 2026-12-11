@@ -27,12 +27,15 @@ class MainActivity : Activity() {
     private fun speakNow(t: String) {
         val e = tts ?: return
         if (e.isSpeaking) { e.stop(); return }
-        val r = e.setLanguage(java.util.Locale("ar"))
+        val r = Voice.apply(this, e, java.util.Locale("ar"))
         if (r == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || r == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
             android.widget.Toast.makeText(this, "Installe la voix arabe (Synthèse vocale Google)", android.widget.Toast.LENGTH_LONG).show()
             runCatching { startActivity(Intent(android.speech.tts.TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) }; return
         }
-        e.setSpeechRate(0.8f); e.speak(t.take(3900), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "dua")
+        e.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() { override fun onStart(id: String?) {}
+            override fun onDone(id: String?) { runOnUiThread { web.evaluateJavascript("window.onTtsDone&&onTtsDone()", null) } }
+            @Deprecated("") override fun onError(id: String?) {} })
+        e.speak(t.take(3900), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "dua")
     }
 
     override fun onCreate(b: Bundle?) {
@@ -238,6 +241,12 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setAdhanFor(k: Int, on: Boolean) = Store.setAdhanOnFor(this@MainActivity, k.coerceIn(0, 4), on)
         @JavascriptInterface fun setQadaLeft(n: Int) { val ch = Store.qadaLeft(this@MainActivity) != n; Store.setQadaLeft(this@MainActivity, n); if (ch) Scheduler.scheduleNext(this@MainActivity) }
         @JavascriptInterface fun stopSpeak() = runOnUiThread { runCatching { tts?.stop() } }
+        /** Voix de lecture unique (paramètres) : liste, choix, vitesse, essai. */
+        @JavascriptInterface fun ttsVoices(): String { val e = tts; if (e == null || !ttsOk) { runOnUiThread { if (tts == null) tts = android.speech.tts.TextToSpeech(this@MainActivity) { st -> ttsOk = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsOk) web.evaluateJavascript("window.onVoices&&onVoices()", null) } }; return "[]" }; return Voice.list(e) }
+        @JavascriptInterface fun ttsVoice(): String = Voice.name(this@MainActivity)
+        @JavascriptInterface fun setTtsVoice(n: String) = Voice.setName(this@MainActivity, n)
+        @JavascriptInterface fun ttsRate(): String = Voice.rate(this@MainActivity).toString()
+        @JavascriptInterface fun setTtsRate(r: String) = Voice.setRate(this@MainActivity, r)
         /** Livres PDF : copiés dans l'espace privé de l'app, affichés page par page (PdfRenderer, sans Internet). */
         @JavascriptInterface fun setMosqLoc(lat: Double, lng: Double) { if (lat in -90.0..90.0 && lng in -180.0..180.0) { Store.setMosqLoc(this@MainActivity, lat, lng); Scheduler.scheduleNext(this@MainActivity) } }
         @JavascriptInterface fun mosqLog(): String = Store.mosqLog(this@MainActivity)
@@ -278,7 +287,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun speakLang(t: String, lang: String) = runOnUiThread {
             stopPreview(); QuranAudio.stop()
             val loc = when (lang) { "fr" -> java.util.Locale.FRENCH; "en" -> java.util.Locale.ENGLISH; else -> java.util.Locale("ar") }
-            val go = { val e = tts; if (e != null) { if (e.isSpeaking) e.stop() else { e.language = loc; e.setSpeechRate(0.9f)
+            val go = { val e = tts; if (e != null) { if (e.isSpeaking) e.stop() else { Voice.apply(this@MainActivity, e, loc)
                 e.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() { override fun onStart(id: String?) {}
                     override fun onDone(id: String?) { runOnUiThread { web.evaluateJavascript("window.onTtsDone&&onTtsDone()", null) } }
                     @Deprecated("") override fun onError(id: String?) {} })
