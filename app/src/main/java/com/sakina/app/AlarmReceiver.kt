@@ -15,7 +15,14 @@ class AlarmReceiver : BroadcastReceiver() {
         if (i.action == "PRAYED") { val j = i.getIntExtra("j", -1); val cal = java.util.Calendar.getInstance()
             val key = "${cal.get(java.util.Calendar.YEAR)}-${cal.get(java.util.Calendar.MONTH) + 1}-${cal.get(java.util.Calendar.DAY_OF_MONTH)}"
             Store.addPrayed(c, key, j, i.getIntExtra("v", 1)); runCatching { c.startService(Intent(c, AdhanService::class.java).setAction("STOP")) }
-            (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(i.getIntExtra("id", 0)); return }
+            (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(i.getIntExtra("id", 0))
+            // Juste après « j'ai prié » : les adhkar après la prière (Muslim 591, 593, 597).
+            if (Store.on(c, "badk", true)) runCatching { val (bt, bb) = when (Tx.lang(c)) {
+                "fr" -> "🤲 Adhkar après la prière" to "Astaghfirullah ×3 · « Allahumma anta-s-salām… » (Muslim 591) · SubḥānAllāh 33, Al-ḥamdu lillāh 33, Allāhu akbar 33 (Muslim 597). Touche pour la liste à cocher."
+                "ar", "ur" -> "🤲 أذكار بعد الصلاة" to "أستغفر الله ×3 · «اللهم أنت السلام ومنك السلام…» (مسلم 591) · سبحان الله 33، الحمد لله 33، الله أكبر 33 (مسلم 597). اضغط لقائمة الأذكار."
+                else -> "🤲 Adhkar after prayer" to "Astaghfirullah ×3 · “Allahumma anta-s-salam…” (Muslim 591) · SubhanAllah 33, Alhamdulillah 33, Allahu akbar 33 (Muslim 597). Tap for the checklist." }
+                notify(c, bt, bb, "doux", "#badk", null, null, null, null, "badk", -1) }
+            return }
         if (i.action == "MUTE_KIND") { val k = i.getStringExtra("k") ?: return; if (k in setOf("eau", "tasbih", "dhikr", "sadaqa")) Store.setOn(c, k, false)
             runCatching { c.startService(Intent(c, AdhanService::class.java).setAction("STOP")) }
             (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(i.getIntExtra("id", 0)); Scheduler.scheduleNext(c); return }
