@@ -39,7 +39,7 @@ class PrayerWidget : AppWidgetProvider() {
             val target = PrayerTimes.toMillis(day, t[P5[nx]])
             v.setChronometer(R.id.cd, android.os.SystemClock.elapsedRealtime() + (target - System.currentTimeMillis()), null, true)
             v.setChronometerCountDown(R.id.cd, true)
-            val mq = Store.iqName(c); v.setTextViewText(R.id.place, if (mq.isNotEmpty()) "🕌 $mq" else "📍 ${pl.city}")
+            val mq = Store.iqName(c); v.setTextViewText(R.id.place, if (mq.isNotEmpty()) "🕌 $mq" else "📍 ${Store.placeName(c, pl.city)}")
             val hij = runCatching {
                 val loc = android.icu.util.ULocale(Tx.lang(c) + "@calendar=islamic-umalqura")
                 android.icu.text.SimpleDateFormat("d MMMM y", loc).format(java.util.Date())
@@ -48,6 +48,9 @@ class PrayerWidget : AppWidgetProvider() {
             LockWall.today().let { (dt, ds) -> v.setTextViewText(R.id.dua, dt); v.setTextViewText(R.id.duaS, "📚 $ds") }
             v.setTextViewText(R.id.sun, "☀️ ${Tx.prayer(c, 1)} ${PrayerTimes.hm(t[1])}")
             val tn = PrayerTimes.compute(day.clone().let { (it as Calendar).apply { add(Calendar.DAY_OF_MONTH, 1) } }, pl.lat, pl.lng, m, Store.asr(c))
+            run { val cur = if (nx == 0) 4 else nx - 1; val ce = when (cur) { 0 -> t[1]; 1 -> t[3]; 2 -> t[4]; 3 -> t[5]; else -> ((t[4] + tn[0] + 24) / 2) }
+                val inside = nx > 0 && (cur != 0 || PrayerTimes.toMillis(day, t[1]) > now.timeInMillis)
+                v.setTextViewText(R.id.endc, if (inside) "⏳ " + (Tx.t(c, "endsAt") ?: "%p se termine à %t").replace("%p", name(cur)).replace("%t", PrayerTimes.hm(ce)) else "⏳ " + (Tx.t(c, "endsAt") ?: "%p se termine à %t").replace("%p", name(4)).replace("%t", PrayerTimes.hm(((t[4] + tn[0] + 24) / 2)))) }
             for (k in 0..4) {
                 v.setTextViewText(NM[k], name(k)); v.setTextViewText(TM[k], PrayerTimes.hm(t[P5[k]]))
                 val q = if (mq.isNotEmpty()) Store.iqMin(c, k) else 0
@@ -57,7 +60,7 @@ class PrayerWidget : AppWidgetProvider() {
             }
             v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(c, 1, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             if (ids.isNotEmpty()) wm.updateAppWidget(ids, v)
-            runCatching { ongoing(c, name(nx), target, if (mq.isNotEmpty()) "🕌 $mq" else "📍 ${pl.city}", hij, "${Tx.prayer(c, 1)} ${PrayerTimes.hm(t[1])}",
+            runCatching { ongoing(c, name(nx), target, if (mq.isNotEmpty()) "🕌 $mq" else "📍 ${Store.placeName(c, pl.city)}", hij, "${Tx.prayer(c, 1)} ${PrayerTimes.hm(t[1])}",
                 (0..4).joinToString("   ") { k -> (if (k == nx) "▶ " else "") + name(k) + " " + PrayerTimes.hm(t[P5[k]]) + (if (mq.isNotEmpty() && Store.iqMin(c, k) > 0) " (+${Store.iqMin(c, k)})" else "") }) }
         }
 

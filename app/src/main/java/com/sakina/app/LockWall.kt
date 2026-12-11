@@ -36,6 +36,27 @@ object LockWall {
     /** Texte du jour (le même que le fond d'écran), pour la notification permanente de l'écran verrouillé. */
     fun today(): Pair<String, String> = TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % TEXTS.size]
 
+    /** Carte de l'écran verrouillé : différente du widget, elle change selon le moment de la journée, le jour et ta situation. */
+    fun context(c: Context): Pair<String, String> {
+        val cal = java.util.Calendar.getInstance(); val h = cal.get(java.util.Calendar.HOUR_OF_DAY) + cal.get(java.util.Calendar.MINUTE) / 60.0
+        val dow = cal.get(java.util.Calendar.DAY_OF_WEEK)
+        val t = runCatching { val pl = Store.place(c); PrayerTimes.compute(PrayerTimes.now(), pl.lat, pl.lng, Methods.forCountry(pl.country), Store.asr(c)) }.getOrNull()
+        val haid = Store.on(c, "haid", false)
+        if (t != null) {
+            if (h >= t[0] && h < t[1] + 1) return "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ" to "☀️ أذكار الصباح · مسلم 2723"
+            if (dow == java.util.Calendar.FRIDAY && h < t[2]) return "إِنَّ مِنْ أَفْضَلِ أَيَّامِكُمْ يَوْمَ الْجُمُعَةِ … فَأَكْثِرُوا عَلَيَّ مِنَ الصَّلَاةِ فِيهِ" to "🕌 الجمعة · أبو داود 1047"
+            if (h >= t[3] && h < t[4]) return "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ" to "🌙 أذكار المساء · مسلم 2723"
+            if ((dow == java.util.Calendar.SUNDAY || dow == java.util.Calendar.WEDNESDAY) && h >= t[4] && !haid) return "تُعْرَضُ الْأَعْمَالُ يَوْمَ الِاثْنَيْنِ وَالْخَمِيسِ، فَأُحِبُّ أَنْ يُعْرَضَ عَمَلِي وَأَنَا صَائِمٌ" to "🌙 غدًا صيام سنّة · الترمذي 747"
+            if (h >= t[5] + 1 || h < t[0] - 1) return "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا" to "😴 قبل النوم · البخاري 6324"
+            if (h >= t[0] - 1 && h < t[0]) return "يَنْزِلُ رَبُّنَا … كُلَّ لَيْلَةٍ إِلَى السَّمَاءِ الدُّنْيَا حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الْآخِرُ: مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ" to "🤲 الثلث الأخير · البخاري 1145"
+        }
+        if (haid) return "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ" to "📿 ذكر · البخاري 6406"
+        val V = arrayOf("وَاصْبِرْ فَإِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ" to "📖 هود 115", "وَمَا تُقَدِّمُوا لِأَنْفُسِكُمْ مِنْ خَيْرٍ تَجِدُوهُ عِنْدَ اللَّهِ" to "📖 المزمل 20",
+            "إِنَّ الصَّلَاةَ تَنْهَى عَنِ الْفَحْشَاءِ وَالْمُنْكَرِ" to "📖 العنكبوت 45", "وَقُلْ رَبِّ زِدْنِي عِلْمًا" to "📖 طه 114", "إِنَّ رَحْمَتَ اللَّهِ قَرِيبٌ مِنَ الْمُحْسِنِينَ" to "📖 الأعراف 56",
+            "فَإِنِّي قَرِيبٌ أُجِيبُ دَعْوَةَ الدَّاعِ إِذَا دَعَانِ" to "📖 البقرة 186")
+        return V[Math.floorMod(cal.get(java.util.Calendar.DAY_OF_YEAR) * 3 + cal.get(java.util.Calendar.HOUR_OF_DAY) / 4, V.size)]
+    }
+
     fun photo(c: Context) = java.io.File(c.filesDir, "lockphoto.jpg")
     /** Enregistre la photo choisie (réduite à la taille de l'écran) */
     fun savePhoto(c: Context, inp: java.io.InputStream): Boolean = runCatching {
@@ -67,12 +88,12 @@ object LockWall {
     fun apply(c: Context): Boolean = runCatching {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
         runCatching { nm.deleteNotificationChannel("ayah") }; if (nm.getNotificationChannel("ayah2") == null) nm.createNotificationChannel(android.app.NotificationChannel("ayah2", "آية اليوم · Verset du jour", android.app.NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null); enableVibration(false); setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC })
-        val (t, r) = today()
-        val n = android.app.Notification.Builder(c, "ayah2").setSmallIcon(R.drawable.ic_sakina).setContentTitle("📖 $r").setContentText(t)
+        val (t, r) = context(c)
+        val n = android.app.Notification.Builder(c, "ayah2").setSmallIcon(R.drawable.ic_sakina).setContentTitle(r).setContentText(t)
             .setStyle(android.app.Notification.BigTextStyle().bigText(t)).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
             .setColor(0xFF0E4A37.toInt()).setVisibility(android.app.Notification.VISIBILITY_PUBLIC)
             .setContentIntent(android.app.PendingIntent.getActivity(c, 5, android.content.Intent(c, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)).build()
-        nm.notify(4243, n); runCatching { applyPhoto(c) }; true
+        nm.notify(4243, n); true
     }.getOrDefault(false)
 
     /** Ancienne version (fond d'écran entier) — gardée mais plus utilisée. */

@@ -35,7 +35,7 @@ class MainActivity : Activity() {
     }
 
     override fun onCreate(b: Bundle?) {
-        runCatching { Store.migrate45(this); Store.migrate459(this); Store.migrate475(this); Store.migrate486(this) }
+        runCatching { Store.migrate45(this); Store.migrate459(this); Store.migrate475(this); Store.migrate486(this); Store.migrate492(this) }
         super.onCreate(b)
         web = WebView(this)
         web.settings.javaScriptEnabled = true; web.settings.domStorageEnabled = true
@@ -197,6 +197,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun fixNotif(w: String) = runOnUiThread { runCatching { when (w) {
             "notif" -> startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
             "exact" -> if (Build.VERSION.SDK_INT >= 31) startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+            "lock" -> runCatching { startActivity(Intent("android.settings.LOCK_SCREEN_SETTINGS")) }.recoverCatching { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }.getOrElse { startActivity(Intent(Settings.ACTION_SETTINGS)) }
             "sound" -> { Store.setAlarmMode(this@MainActivity, true); web.evaluateJavascript("window.onSoundFixed&&onSoundFixed()", null) }
             "battery" -> startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
             else -> startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } } }
@@ -242,6 +243,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setCalSync(on: Boolean) = runOnUiThread { Store.setOn(this@MainActivity, "calsync", on); Scheduler.scheduleNext(this@MainActivity)
             if (on && !CalSync.allowed(this@MainActivity)) requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), 53)
             else Thread { val ok = CalSync.sync(this@MainActivity); runOnUiThread { web.evaluateJavascript("window.onCalSync&&onCalSync($ok)", null) } }.start() }
+        @JavascriptInterface fun setPlaceName(n: String) { Store.setPlaceName(this@MainActivity, n.replace(Regex("[\\p{Cntrl}<>]"), "")); runCatching { PrayerWidget.updateAll(this@MainActivity) } }
         @JavascriptInterface fun pickLockPhoto() = runOnUiThread { runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 43) } }
         @JavascriptInterface fun hasLockPhoto(): Boolean = LockWall.photo(this@MainActivity).exists()
         @JavascriptInterface fun clearLockPhoto() { runCatching { LockWall.photo(this@MainActivity).delete(); LockWall.clearWall(this@MainActivity) } }

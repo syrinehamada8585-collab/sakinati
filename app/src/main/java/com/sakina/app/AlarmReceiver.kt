@@ -47,7 +47,7 @@ class AlarmReceiver : BroadcastReceiver() {
         if (kind0 == "calsync") { val pr = goAsync(); Thread { runCatching { CalSync.sync(c) }; Scheduler.scheduleNext(c); pr.finish() }.start(); return }
         if (kind0 == "lockwall") { LockWall.apply(c); Scheduler.scheduleNext(c); return }
         val kind = if (haid) "haid" else kind0
-        if (kind == "wref") { Scheduler.scheduleNext(c); return }
+        if (kind == "wref") { if (Store.on(c, "lockwall", true)) runCatching { LockWall.apply(c) }; Scheduler.scheduleNext(c); return }
         if (kind == "dua") { showDua(c, idx); Scheduler.scheduleNext(c); return }
         val fr = Store.NAMES_FR.getOrElse(idx) { "" }; val ar = Store.NAMES_AR.getOrElse(idx) { "" }
         val pn = Tx.prayer(c, idx); fun t(k: String, d: String) = Tx.t(c, k) ?: d

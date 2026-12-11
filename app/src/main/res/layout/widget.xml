@@ -10,6 +10,7 @@
         <TextView android:id="@+id/hijri" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="@drawable/widget_chip" android:gravity="center" android:padding="3dp" android:textColor="#F3EFE2" android:textSize="11sp" android:maxLines="1"/>
         <TextView android:id="@+id/sun" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:background="@drawable/widget_chip" android:gravity="center" android:padding="3dp" android:textColor="#F3EFE2" android:textSize="11sp" android:maxLines="1"/>
     </LinearLayout>
+    <TextView android:id="@+id/endc" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:background="@drawable/widget_chip" android:gravity="center" android:padding="4dp" android:textColor="#E9C46A" android:textSize="12sp" android:maxLines="1"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="6dp">
         <LinearLayout android:id="@+id/c0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal" android:paddingTop="4dp" android:paddingBottom="4dp">
             <TextView android:id="@+id/n0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CCF3EFE2" android:textSize="11sp" android:maxLines="1"/>

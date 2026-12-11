@@ -39,7 +39,7 @@ object Scheduler {
             if (Store.on(c, "endsoon", true) && !Store.on(c, "haid", false)) { val f2 = t[0] + 24; val ends = listOf(t[1], t[3], t[4], t[5], (t[4] + f2) / 2)
                 for ((j, e) in ends.withIndex()) list += Ev(PrayerTimes.toMillis(day, e - Store.endMin(c) / 60.0), "endsoon", j) }
             // Mise à jour du widget et de la notification permanente juste après chaque prière.
-            if (Store.on(c, "ongoing", true)) for (p in listOf(0, 2, 3, 4, 5)) list += Ev(PrayerTimes.toMillis(day, t[p] + 0.6 / 60.0), "wref", p)
+            if (Store.on(c, "ongoing", true) || Store.on(c, "lockwall", true)) { for (p in listOf(0, 2, 3, 4, 5)) list += Ev(PrayerTimes.toMillis(day, t[p] + 0.6 / 60.0), "wref", p); list += Ev(PrayerTimes.toMillis(day, t[1] + 1.05), "wref", 1); list += Ev(PrayerTimes.toMillis(day, t[0] - 1.0), "wref", 6); list += Ev(PrayerTimes.toMillis(day, t[5] + 1.0), "wref", 7) }
             // Rappel 10 min avant l'iqama de la mosquée favorite (si l'iqama est d'au moins 12 min après l'adhan).
             if (Store.on(c, "mqgps", false) && Store.iqName(c).isNotEmpty() && Store.mosqLat(c) != 0.0 && !Store.on(c, "haid", false)) { val st = listOf(t[0], t[2], t[3], t[4], t[5]); for (j in 0..4) { val m = Store.iqMin(c, j).let { if (it > 0) it else 10 }; val at = st[j] + (m + 2) / 60.0; list += Ev(PrayerTimes.toMillis(day, at), "mq1", j); list += Ev(PrayerTimes.toMillis(day, at + 10 / 60.0), "mq2", j) } }
             if (Store.iqName(c).isNotEmpty() && !Store.on(c, "haid", false)) { val st = listOf(t[0], t[2], t[3], t[4], t[5]); for (j in 0..4) { val m = Store.iqMin(c, j); if (m >= 12) list += Ev(PrayerTimes.toMillis(day, st[j] + (m - 10) / 60.0), "iqama", j) } }

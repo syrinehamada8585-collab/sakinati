@@ -105,6 +105,8 @@ object Store {
     fun mosqLog(c: Context) = sp(c).getString("mqlog", "{}") ?: "{}"
     fun setMqFlag(c: Context, k: String, v: Boolean) = sp(c).edit().putBoolean("mqf_$k", v).apply()
     fun mqFlag(c: Context, k: String) = sp(c).getBoolean("mqf_$k", false)
+    fun setPlaceName(c: Context, n: String) = sp(c).edit().putString("plName", n.take(60)).apply()
+    fun placeName(c: Context, def: String) = sp(c).getString("plName", null)?.takeIf { it.isNotBlank() } ?: def
     fun iqName(c: Context) = sp(c).getString("iqName", "") ?: ""
     fun iqMin(c: Context, j: Int): Int = runCatching { org.json.JSONArray(sp(c).getString("iqMin", "[]")).optInt(j, 0) }.getOrDefault(0).coerceIn(0, 90)
     /** Migration 4.5.9 : récitateur des sons = Maher Al-Muaiqly (imam de La Mecque) si l'ancien défaut était resté. */
@@ -112,6 +114,8 @@ object Store {
     fun migrate475(c: Context) { if (!sp(c).getBoolean("mig475", false)) { sp(c).edit().putBoolean("mig475", true).apply(); if (on(c, "lockwall", false)) { LockWall.clearWall(c); LockWall.apply(c) } } }
     /** 4.8.6 : notification permanente et carte de l'écran verrouillé activées par défaut */
     fun migrate486(c: Context) { if (!sp(c).getBoolean("mig486", false)) { sp(c).edit().putBoolean("mig486", true).putBoolean("on_lockwall", true).putBoolean("on_ongoing", true).apply(); runCatching { LockWall.apply(c) } } }
+    /** 4.9.2 : plus de fond d'écran remplacé — on rend celui d'origine */
+    fun migrate492(c: Context) { if (!sp(c).getBoolean("mig492", false)) { sp(c).edit().putBoolean("mig492", true).apply(); runCatching { if (LockWall.photo(c).exists()) { LockWall.photo(c).delete(); LockWall.clearWall(c) } } } }
     fun migrate459(c: Context) { if (!sp(c).getBoolean("mig459", false)) { val r = sp(c).getString("cliprec", null); val e = sp(c).edit().putBoolean("mig459", true); if (r == null || r == "Alafasy_128kbps") e.putString("cliprec", "Maher_AlMuaiqly_64kbps"); e.apply() } }
     fun migrate45(c: Context) { if (!sp(c).getBoolean("mig45", false)) sp(c).edit().putString("snd_rappel", "takbir").putBoolean("mig45", true).apply() }
     fun setEndMin(c: Context, m: Int) = sp(c).edit().putInt("endmin", m.coerceIn(5, 90)).apply()
