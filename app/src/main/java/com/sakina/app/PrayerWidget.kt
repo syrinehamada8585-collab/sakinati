@@ -45,6 +45,7 @@ class PrayerWidget : AppWidgetProvider() {
                 android.icu.text.SimpleDateFormat("d MMMM y", loc).format(java.util.Date())
             }.getOrDefault("")
             v.setTextViewText(R.id.hijri, "🌙 $hij")
+            LockWall.today().let { (dt, ds) -> v.setTextViewText(R.id.dua, dt); v.setTextViewText(R.id.duaS, "📚 $ds") }
             v.setTextViewText(R.id.sun, "☀️ ${Tx.prayer(c, 1)} ${PrayerTimes.hm(t[1])}")
             for (k in 0..4) {
                 v.setTextViewText(NM[k], name(k)); v.setTextViewText(TM[k], PrayerTimes.hm(t[P5[k]]))
