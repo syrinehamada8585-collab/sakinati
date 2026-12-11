@@ -42,6 +42,10 @@ class AlarmReceiver : BroadcastReceiver() {
             "haid" -> Triple(t("haidT", "🌸 %p · un moment de dhikr").replace("%p", pn), haidMsg(c, idx * 7 + java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)), "doux")
             "dhikr" -> { val d = DHIKR[Math.floorMod(idx, DHIKR.size)]; val m = when (Tx.lang(c)) { "fr" -> d[1]; "ar", "ur" -> d[3]; else -> d[2] }
                 Triple(t("dhT", "📿 Un instant de dhikr") + " · " + d[0], "$m (${d[4]})", "doux") }
+            "jum" -> { val m = Store.gender(c) == "m"; when (Tx.lang(c)) {
+                "fr" -> if (m) Triple("🕌 Jumuʿa aujourd'hui", "Ghusl, parfum, va tôt à la mosquée et écoute le sermon (Coran 62:9 · Bukhari 877, 881)", "doux") else Triple("🌹 Vendredi béni", "Sourate Al-Kahf et beaucoup de prières sur le Prophète ﷺ (Hakim 3392 · Abu Dawud 1047)", "doux")
+                "ar", "ur" -> if (m) Triple("🕌 اليوم الجمعة", "اغتسل وتطيّب وبكّر إلى المسجد وأنصت للخطبة (الجمعة 9 · البخاري 877، 881)", "doux") else Triple("🌹 جمعة مباركة", "سورة الكهف والإكثار من الصلاة على النبي ﷺ (الحاكم 3392 · أبو داود 1047)", "doux")
+                else -> if (m) Triple("🕌 Jumuʿa today", "Ghusl, perfume, go early to the mosque and listen to the sermon (Quran 62:9 · Bukhari 877, 881)", "doux") else Triple("🌹 Blessed Friday", "Surah Al-Kahf and many prayers upon the Prophet ﷺ (Hakim 3392 · Abu Dawud 1047)", "doux") } }
             "sadaqa" -> { val d = SADAQA[Math.floorMod(idx, SADAQA.size)]; Triple(t("sdT", "🤲 Ta sadaqa de la semaine"), when (Tx.lang(c)) { "fr" -> d[0]; "ar", "ur" -> d[2]; else -> d[1] }, "doux") }
             "qadaP" -> Triple(t("qadaP", "🕌 %n prière(s) à rattraper").replace("%n", Store.qadaPray(c).toString()), t("qadaPB", QADAP[Math.floorMod(idx, QADAP.size)]), "doux")
             "qada" -> Triple(t("qada", "🌙 Jeûne à rattraper : %n jour(s)").replace("%n", Store.qadaLeft(c).toString()), (Tx.t(c, "qadaB2") ?: QADA[Math.floorMod(idx, QADA.size)]) + (Store.ramadanDays(c).let { if (it in 1..400) "\n" + t("ram", "Ramadan dans %n jours.").replace("%n", it.toString()) else "" }), "doux")
