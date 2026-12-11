@@ -22,6 +22,8 @@ class AlarmReceiver : BroadcastReceiver() {
         if (i.action == "LATER") { val j = i.getIntExtra("j", 0); (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(i.getIntExtra("id", 0))
             runCatching { val am = c.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager; val pi = PendingIntent.getBroadcast(c, 9600 + j, Intent(c, AlarmReceiver::class.java).putExtra("kind", "pcheck").putExtra("idx", j), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 20 * 60000L, pi) }; return }
+        if (i.action == "PIN_NEXT") { runCatching { val m = android.appwidget.AppWidgetManager.getInstance(c); val cn = android.content.ComponentName(c, PrayerWidget::class.java)
+            AyahWidget.updateAll(c); if (m.getAppWidgetIds(cn).isEmpty() && android.os.Build.VERSION.SDK_INT >= 26 && m.isRequestPinAppWidgetSupported) m.requestPinAppWidget(cn, null, null) }; return }
         if (i.action == "QADA_LATER") { (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(i.getIntExtra("id", 0)); return }
         val kind0 = i.getStringExtra("kind") ?: return; val idx = i.getIntExtra("idx", 0)
         val haid = Store.on(c, "haid", false) && (kind0 == "adhan" || kind0 == "before")
