@@ -26,7 +26,7 @@ class PrayerWidget : AppWidgetProvider() {
         /** Widget riche : prochaine prière + compte à rebours, mosquée ou ville, date hégirienne, lever du soleil, les 5 prières avec l'iqama. */
         fun updateAll(c: Context) {
             val wm = AppWidgetManager.getInstance(c)
-            val ids = wm.getAppWidgetIds(ComponentName(c, PrayerWidget::class.java)); if (ids.isEmpty()) return
+            val ids = wm.getAppWidgetIds(ComponentName(c, PrayerWidget::class.java))
             val pl = Store.place(c); val m = Methods.forCountry(pl.country); val now = PrayerTimes.now()
             val P5 = listOf(0, 2, 3, 4, 5)
             var day = PrayerTimes.now(); var t = PrayerTimes.compute(day, pl.lat, pl.lng, m, Store.asr(c))
@@ -53,7 +53,23 @@ class PrayerWidget : AppWidgetProvider() {
                 v.setInt(COL[k], "setBackgroundResource", if (k == nx) R.drawable.widget_now else 0)
             }
             v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(c, 1, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
-            wm.updateAppWidget(ids, v)
+            if (ids.isNotEmpty()) wm.updateAppWidget(ids, v)
+            runCatching { ongoing(c, name(nx), target, if (mq.isNotEmpty()) "🕌 $mq" else "📍 ${pl.city}", hij, "${Tx.prayer(c, 1)} ${PrayerTimes.hm(t[1])}",
+                (0..4).joinToString("   ") { k -> (if (k == nx) "▶ " else "") + name(k) + " " + PrayerTimes.hm(t[P5[k]]) + (if (mq.isNotEmpty() && Store.iqMin(c, k) > 0) " (+${Store.iqMin(c, k)})" else "") }) }
+        }
+
+        /** Notification permanente et silencieuse : prochaine prière avec compte à rebours, et toute la journée. */
+        private fun ongoing(c: Context, next: String, target: Long, place: String, hij: String, sun: String, line: String) {
+            val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            if (!Store.on(c, "ongoing", true)) { nm.cancel(4242); return }
+            if (nm.getNotificationChannel("ongoing") == null) nm.createNotificationChannel(android.app.NotificationChannel("ongoing", Tx.t(c, "ongCh") ?: "Horaires du jour", android.app.NotificationManager.IMPORTANCE_LOW).apply { setSound(null, null); enableVibration(false); setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC })
+            val title = "⏳ " + (Tx.t(c, "nextIn") ?: "%p dans").replace("%p", next)
+            val n = android.app.Notification.Builder(c, "ongoing").setSmallIcon(R.drawable.ic_sakina).setContentTitle(title)
+                .setContentText("$place · 🌙 $hij · ☀️ $sun").setStyle(android.app.Notification.BigTextStyle().bigText("$line\n$place · 🌙 $hij · ☀️ $sun"))
+                .setWhen(target).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true).setOngoing(true).setOnlyAlertOnce(true)
+                .setColor(0xFF0E4A37.toInt()).setVisibility(android.app.Notification.VISIBILITY_PUBLIC)
+                .setContentIntent(PendingIntent.getActivity(c, 3, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).build()
+            nm.notify(4242, n)
         }
     }
 }

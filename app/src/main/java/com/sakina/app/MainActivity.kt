@@ -172,7 +172,20 @@ class MainActivity : Activity() {
                 out.put(org.json.JSONObject().put("t", o.getLong("t")).put("title", o.getString("title").take(80)).put("body", o.getString("body").take(160))) } }
             Store.setOccasions(this@MainActivity, out.toString()); Scheduler.scheduleNext(this@MainActivity)
         }
-        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid" || k == "lockwall" || k == "dhikr" || k == "sadaqa" || k == "endsoon" || k == "pcheck") { Store.setOn(this@MainActivity, k, v); Scheduler.scheduleNext(this@MainActivity) } }
+        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid" || k == "lockwall" || k == "dhikr" || k == "sadaqa" || k == "endsoon" || k == "pcheck" || k == "ongoing") { Store.setOn(this@MainActivity, k, v); Scheduler.scheduleNext(this@MainActivity) } }
+        /** État des réglages qui empêchent les notifications d'arriver (toutes versions d'Android, Samsung compris). */
+        @JavascriptInterface fun notifStatus(): String {
+            val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+            val am = getSystemService(ALARM_SERVICE) as android.app.AlarmManager
+            val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
+            val n = nm.areNotificationsEnabled(); val e = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms(); val b = pm.isIgnoringBatteryOptimizations(packageName)
+            return "{\"notif\":$n,\"exact\":$e,\"battery\":$b,\"sdk\":${Build.VERSION.SDK_INT},\"brand\":\"${Build.MANUFACTURER.replace("\"", "")}\"}"
+        }
+        @JavascriptInterface fun fixNotif(w: String) = runOnUiThread { runCatching { when (w) {
+            "notif" -> startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            "exact" -> if (Build.VERSION.SDK_INT >= 31) startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+            "battery" -> startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+            else -> startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } } }
         @JavascriptInterface fun getOn(k: String): Boolean = Store.on(this@MainActivity, k, true)
         @JavascriptInterface fun setRamadanStart(t: Double) { Store.setRamadanStart(this@MainActivity, t.toLong()) }
         @JavascriptInterface fun setLang(l: String) { val ch = Store.lang(this@MainActivity) != l; Store.setLang(this@MainActivity, l); if (ch) runOnUiThread { freshLocation() } }

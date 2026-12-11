@@ -37,6 +37,8 @@ object Scheduler {
             // 20 min avant la fin de chaque prière (si elle n'est pas encore cochée)
             if (Store.on(c, "endsoon", true) && !Store.on(c, "haid", false)) { val f2 = t[0] + 24; val ends = listOf(t[1], t[3], t[4], t[5], (t[4] + f2) / 2)
                 for ((j, e) in ends.withIndex()) list += Ev(PrayerTimes.toMillis(day, e - Store.endMin(c) / 60.0), "endsoon", j) }
+            // Mise à jour du widget et de la notification permanente juste après chaque prière.
+            if (Store.on(c, "ongoing", true)) for (p in listOf(0, 2, 3, 4, 5)) list += Ev(PrayerTimes.toMillis(day, t[p] + 0.6 / 60.0), "wref", p)
             // Rappel 10 min avant l'iqama de la mosquée favorite (si l'iqama est d'au moins 12 min après l'adhan).
             if (Store.iqName(c).isNotEmpty() && !Store.on(c, "haid", false)) { val st = listOf(t[0], t[2], t[3], t[4], t[5]); for (j in 0..4) { val m = Store.iqMin(c, j); if (m >= 12) list += Ev(PrayerTimes.toMillis(day, st[j] + (m - 10) / 60.0), "iqama", j) } }
             // Demander « as-tu prié ? » 40 min après l'adhan, puis après la fin du temps, si la prière n'est pas notée.

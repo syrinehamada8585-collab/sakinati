@@ -26,6 +26,7 @@ class AlarmReceiver : BroadcastReceiver() {
         if ((kind0 == "endsoon" || kind0 == "pcheck" || kind0 == "plate" || kind0 == "iqama") && Store.prayedNow(c, idx)) { Scheduler.scheduleNext(c); return }
         if (kind0 == "lockwall") { LockWall.apply(c); Scheduler.scheduleNext(c); return }
         val kind = if (haid) "haid" else kind0
+        if (kind == "wref") { Scheduler.scheduleNext(c); return }
         if (kind == "dua") { showDua(c, idx); Scheduler.scheduleNext(c); return }
         val fr = Store.NAMES_FR.getOrElse(idx) { "" }; val ar = Store.NAMES_AR.getOrElse(idx) { "" }
         val pn = Tx.prayer(c, idx); fun t(k: String, d: String) = Tx.t(c, k) ?: d
