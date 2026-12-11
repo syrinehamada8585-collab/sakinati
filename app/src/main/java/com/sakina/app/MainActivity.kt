@@ -62,7 +62,8 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("hash")?.takeIf { it.isNotEmpty() }?.let { web.loadUrl("file:///android_asset/index.html$it") } }
     override fun onPause() { super.onPause(); stopPreview() }
-    override fun onResume() { super.onResume(); Scheduler.scheduleNext(this); freshLocation(); QuranAudio.prefetchClips(this) }
+    override fun onResume() { super.onResume(); Scheduler.scheduleNext(this); freshLocation(); QuranAudio.prefetchClips(this)
+        runCatching { PrayerWidget.updateAll(this) }; runCatching { if (Store.on(this, "lockwall", true)) LockWall.apply(this) } }
 
     /** À chaque ouverture : position GPS fraîche, puis l'application recalcule tout (horaires, qibla, méthode du pays). */
     @android.annotation.SuppressLint("MissingPermission")
