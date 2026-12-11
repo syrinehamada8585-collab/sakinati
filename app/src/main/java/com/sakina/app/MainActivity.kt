@@ -119,7 +119,9 @@ class MainActivity : Activity() {
             if (!am.canScheduleExactAlarms()) runCatching { startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))) }
         }
     }
-    override fun onRequestPermissionsResult(r: Int, p: Array<out String>, g: IntArray) { Scheduler.scheduleNext(this) }
+    override fun onRequestPermissionsResult(r: Int, p: Array<out String>, g: IntArray) { Scheduler.scheduleNext(this)
+        if (r == 51 && g.isNotEmpty() && g[0] == PackageManager.PERMISSION_GRANTED && Build.VERSION.SDK_INT >= 29) requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 52)
+        if (r == 51 || r == 52) web.evaluateJavascript("window.onMqGps&&onMqGps()", null) }
 
     /** Choisir le son de l'adhan (un fichier adhan téléchargé ou une sonnerie du téléphone). */
     @Deprecated("") override fun onActivityResult(req: Int, res: Int, data: Intent?) {
@@ -227,6 +229,14 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setQadaLeft(n: Int) { val ch = Store.qadaLeft(this@MainActivity) != n; Store.setQadaLeft(this@MainActivity, n); if (ch) Scheduler.scheduleNext(this@MainActivity) }
         @JavascriptInterface fun stopSpeak() = runOnUiThread { runCatching { tts?.stop() } }
         /** Livres PDF : copiés dans l'espace privé de l'app, affichés page par page (PdfRenderer, sans Internet). */
+        @JavascriptInterface fun setMosqLoc(lat: Double, lng: Double) { if (lat in -90.0..90.0 && lng in -180.0..180.0) { Store.setMosqLoc(this@MainActivity, lat, lng); Scheduler.scheduleNext(this@MainActivity) } }
+        @JavascriptInterface fun mosqLog(): String = Store.mosqLog(this@MainActivity)
+        @JavascriptInterface fun mosqGps(): String = "{\"on\":${Store.on(this@MainActivity, "mqgps", false)},\"perm\":${MosqGps.canBackground(this@MainActivity)},\"loc\":${Store.mosqLat(this@MainActivity) != 0.0}}"
+        @JavascriptInterface fun setMosqGps(on: Boolean) = runOnUiThread { Store.setOn(this@MainActivity, "mqgps", on); Scheduler.scheduleNext(this@MainActivity)
+            if (on && !MosqGps.canBackground(this@MainActivity)) {
+                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 51)
+                else if (Build.VERSION.SDK_INT >= 29) requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 52)
+            } }
         @JavascriptInterface fun pickLockPhoto() = runOnUiThread { runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 43) } }
         @JavascriptInterface fun hasLockPhoto(): Boolean = LockWall.photo(this@MainActivity).exists()
         @JavascriptInterface fun clearLockPhoto() { runCatching { LockWall.photo(this@MainActivity).delete(); LockWall.clearWall(this@MainActivity) } }

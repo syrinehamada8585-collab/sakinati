@@ -27,6 +27,23 @@ class AlarmReceiver : BroadcastReceiver() {
         val haid = Store.on(c, "haid", false) && (kind0 == "adhan" || kind0 == "before")
         if (haid && kind0 == "before") { Scheduler.scheduleNext(c); return }
         if ((kind0 == "endsoon" || kind0 == "pcheck" || kind0 == "plate" || kind0 == "iqama") && Store.prayedNow(c, idx)) { Scheduler.scheduleNext(c); return }
+        if (kind0 == "mq1" || kind0 == "mq2") { val pr = goAsync(); val cal = java.util.Calendar.getInstance()
+            val key = "${cal.get(java.util.Calendar.YEAR)}-${cal.get(java.util.Calendar.MONTH) + 1}-${cal.get(java.util.Calendar.DAY_OF_MONTH)}"
+            MosqGps.here(c) { near ->
+                runCatching {
+                    if (kind0 == "mq1") Store.setMqFlag(c, "$key-$idx", near)
+                    else if (near && Store.mqFlag(c, "$key-$idx")) {
+                        Store.addPrayed(c, key, idx, 1); Store.addMosq(c, key, idx)
+                        val pn = Tx.prayer(c, listOf(0, 2, 3, 4, 5).getOrElse(idx) { 0 })
+                        val (tt, bb) = when (Tx.lang(c)) { "fr" -> "🕌 $pn à la mosquée, qu'Allah l'accepte" to "Noté dans ton bilan. « La prière en groupe vaut 27 fois la prière seul » (Bukhari 645)"
+                            "ar", "ur" -> "🕌 صلّيت $pn في المسجد، تقبّل الله" to "سُجّلت في حصيلتك. «صلاة الجماعة تفضل صلاة الفذّ بسبع وعشرين درجة» (البخاري 645)"
+                            else -> "🕌 $pn at the mosque, may Allah accept it" to "Saved in your report. \"Prayer in congregation is 27 times better than alone\" (Bukhari 645)" }
+                        notify(c, tt, bb, "doux", "#disc")
+                    }
+                }
+                Scheduler.scheduleNext(c); pr.finish()
+            }
+            return }
         if (kind0 == "lockwall") { LockWall.apply(c); Scheduler.scheduleNext(c); return }
         val kind = if (haid) "haid" else kind0
         if (kind == "wref") { Scheduler.scheduleNext(c); return }

@@ -96,6 +96,15 @@ object Store {
     fun muezzinUri(c: Context): String? = if (muezzin(c) == "custom") muezzinFile(c) else null
     /** Mosquée favorite choisie : nom et minutes d'iqama après l'adhan (Fajr, Dhuhr, Asr, Maghrib, Isha). */
     fun setIqama(c: Context, name: String, arr: String) = sp(c).edit().putString("iqName", name.take(80)).putString("iqMin", arr.take(60)).apply()
+    fun setMosqLoc(c: Context, lat: Double, lng: Double) = sp(c).edit().putFloat("mqLat", lat.toFloat()).putFloat("mqLng", lng.toFloat()).apply()
+    fun mosqLat(c: Context) = sp(c).getFloat("mqLat", 0f).toDouble()
+    fun mosqLng(c: Context) = sp(c).getFloat("mqLng", 0f).toDouble()
+    /** Prières faites à la mosquée (détectées par GPS) : {"2026-12-11":[1,0,1,0,0]} sur 60 jours, gardé sur le téléphone. */
+    fun addMosq(c: Context, d: String, j: Int) = runCatching { val o = org.json.JSONObject(sp(c).getString("mqlog", "{}")); val a = o.optJSONArray(d) ?: org.json.JSONArray("[0,0,0,0,0]"); a.put(j, 1); o.put(d, a)
+        while (o.length() > 60) o.remove(o.keys().asSequence().sorted().first()); sp(c).edit().putString("mqlog", o.toString()).apply() }
+    fun mosqLog(c: Context) = sp(c).getString("mqlog", "{}") ?: "{}"
+    fun setMqFlag(c: Context, k: String, v: Boolean) = sp(c).edit().putBoolean("mqf_$k", v).apply()
+    fun mqFlag(c: Context, k: String) = sp(c).getBoolean("mqf_$k", false)
     fun iqName(c: Context) = sp(c).getString("iqName", "") ?: ""
     fun iqMin(c: Context, j: Int): Int = runCatching { org.json.JSONArray(sp(c).getString("iqMin", "[]")).optInt(j, 0) }.getOrDefault(0).coerceIn(0, 90)
     /** Migration 4.5.9 : récitateur des sons = Maher Al-Muaiqly (imam de La Mecque) si l'ancien défaut était resté. */
