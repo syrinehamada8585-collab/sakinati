@@ -47,10 +47,12 @@ class PrayerWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.hijri, "🌙 $hij")
             LockWall.today().let { (dt, ds) -> v.setTextViewText(R.id.dua, dt); v.setTextViewText(R.id.duaS, "📚 $ds") }
             v.setTextViewText(R.id.sun, "☀️ ${Tx.prayer(c, 1)} ${PrayerTimes.hm(t[1])}")
+            val tn = PrayerTimes.compute(day.clone().let { (it as Calendar).apply { add(Calendar.DAY_OF_MONTH, 1) } }, pl.lat, pl.lng, m, Store.asr(c))
             for (k in 0..4) {
                 v.setTextViewText(NM[k], name(k)); v.setTextViewText(TM[k], PrayerTimes.hm(t[P5[k]]))
                 val q = if (mq.isNotEmpty()) Store.iqMin(c, k) else 0
-                v.setTextViewText(IQ[k], if (q > 0) "+$q" else " ")
+                val endH = when (k) { 0 -> t[1]; 1 -> t[3]; 2 -> t[4]; 3 -> t[5]; else -> ((t[4] + tn[0] + 24) / 2).let { if (it >= 24) it - 24 else it } }
+                v.setTextViewText(IQ[k], (if (q > 0) "+$q\n" else "") + "⏳" + PrayerTimes.hm(endH))
                 v.setInt(COL[k], "setBackgroundResource", if (k == nx) R.drawable.widget_now else 0)
             }
             v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(c, 1, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))

@@ -121,7 +121,8 @@ class MainActivity : Activity() {
     }
     override fun onRequestPermissionsResult(r: Int, p: Array<out String>, g: IntArray) { Scheduler.scheduleNext(this)
         if (r == 51 && g.isNotEmpty() && g[0] == PackageManager.PERMISSION_GRANTED && Build.VERSION.SDK_INT >= 29) requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 52)
-        if (r == 51 || r == 52) web.evaluateJavascript("window.onMqGps&&onMqGps()", null) }
+        if (r == 51 || r == 52) web.evaluateJavascript("window.onMqGps&&onMqGps()", null)
+        if (r == 53) Thread { val ok = CalSync.sync(this); runOnUiThread { web.evaluateJavascript("window.onCalSync&&onCalSync($ok)", null) } }.start() }
 
     /** Choisir le son de l'adhan (un fichier adhan téléchargé ou une sonnerie du téléphone). */
     @Deprecated("") override fun onActivityResult(req: Int, res: Int, data: Intent?) {
@@ -237,6 +238,10 @@ class MainActivity : Activity() {
                 if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 51)
                 else if (Build.VERSION.SDK_INT >= 29) requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 52)
             } }
+        @JavascriptInterface fun calSync(): String = "{\"on\":${Store.on(this@MainActivity, "calsync", false)},\"perm\":${CalSync.allowed(this@MainActivity)}}"
+        @JavascriptInterface fun setCalSync(on: Boolean) = runOnUiThread { Store.setOn(this@MainActivity, "calsync", on); Scheduler.scheduleNext(this@MainActivity)
+            if (on && !CalSync.allowed(this@MainActivity)) requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), 53)
+            else Thread { val ok = CalSync.sync(this@MainActivity); runOnUiThread { web.evaluateJavascript("window.onCalSync&&onCalSync($ok)", null) } }.start() }
         @JavascriptInterface fun pickLockPhoto() = runOnUiThread { runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 43) } }
         @JavascriptInterface fun hasLockPhoto(): Boolean = LockWall.photo(this@MainActivity).exists()
         @JavascriptInterface fun clearLockPhoto() { runCatching { LockWall.photo(this@MainActivity).delete(); LockWall.clearWall(this@MainActivity) } }

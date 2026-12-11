@@ -44,6 +44,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 Scheduler.scheduleNext(c); pr.finish()
             }
             return }
+        if (kind0 == "calsync") { val pr = goAsync(); Thread { runCatching { CalSync.sync(c) }; Scheduler.scheduleNext(c); pr.finish() }.start(); return }
         if (kind0 == "lockwall") { LockWall.apply(c); Scheduler.scheduleNext(c); return }
         val kind = if (haid) "haid" else kind0
         if (kind == "wref") { Scheduler.scheduleNext(c); return }
