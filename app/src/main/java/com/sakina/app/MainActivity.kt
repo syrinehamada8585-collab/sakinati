@@ -188,11 +188,13 @@ class MainActivity : Activity() {
             val am = getSystemService(ALARM_SERVICE) as android.app.AlarmManager
             val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
             val n = nm.areNotificationsEnabled(); val e = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms(); val b = pm.isIgnoringBatteryOptimizations(packageName)
-            return "{\"notif\":$n,\"exact\":$e,\"battery\":$b,\"sdk\":${Build.VERSION.SDK_INT},\"brand\":\"${Build.MANUFACTURER.replace("\"", "")}\"}"
+            val rm = (getSystemService(AUDIO_SERVICE) as android.media.AudioManager).ringerMode; val snd = rm == android.media.AudioManager.RINGER_MODE_NORMAL || Store.alarmMode(this@MainActivity)
+            return "{\"notif\":$n,\"exact\":$e,\"battery\":$b,\"sound\":$snd,\"ringer\":$rm,\"sdk\":${Build.VERSION.SDK_INT},\"brand\":\"${Build.MANUFACTURER.replace("\"", "")}\"}"
         }
         @JavascriptInterface fun fixNotif(w: String) = runOnUiThread { runCatching { when (w) {
             "notif" -> startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
             "exact" -> if (Build.VERSION.SDK_INT >= 31) startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+            "sound" -> { Store.setAlarmMode(this@MainActivity, true); web.evaluateJavascript("window.onSoundFixed&&onSoundFixed()", null) }
             "battery" -> startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
             else -> startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } } }
         @JavascriptInterface fun getOn(k: String): Boolean = Store.on(this@MainActivity, k, true)
