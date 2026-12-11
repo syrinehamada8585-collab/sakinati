@@ -137,6 +137,8 @@ class MainActivity : Activity() {
 
     /** Choisir le son de l'adhan (un fichier adhan téléchargé ou une sonnerie du téléphone). */
     @Deprecated("") override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        if (req == 61) { val t = if (res == RESULT_OK) data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() else null
+            web.evaluateJavascript("window.onVoice&&onVoice(" + org.json.JSONObject.quote(t ?: "") + ")", null); return }
         if (req == 5) { val u = data?.data; fileCb?.onReceiveValue(if (res == RESULT_OK && u != null) arrayOf(u) else null); fileCb = null; return }
         if (req == 40) {
             val u = data?.data
@@ -396,6 +398,12 @@ class MainActivity : Activity() {
         @JavascriptInterface fun stopAudio() = runOnUiThread { QuranAudio.stop() }
         @JavascriptInterface fun ayahPos(): String = QuranAudio.pos()
         @JavascriptInterface fun setExactAudio(on: Boolean) { QuranAudio.exact = on }
+        /** Recherche à la voix : reconnaissance vocale du téléphone (Google), le texte revient dans le champ. */
+        @JavascriptInterface fun listen(lang: String): Boolean = runCatching {
+            val loc = when (lang) { "fr" -> "fr-FR"; "en" -> "en-US"; else -> "ar-TN" }
+            val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, loc).putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            runOnUiThread { runCatching { @Suppress("DEPRECATION") startActivityForResult(i, 61) }.onFailure { web.evaluateJavascript("window.onVoice&&onVoice(null)", null) } }; true }.getOrDefault(false)
         /** Temps des mots (Quran.com, lecture seule) : seulement api.quran.com, résultat renvoyé à la page. */
         @JavascriptInterface fun qcSeg(id: Int, su: Int) { if (id !in 1..20 || su !in 1..114) return
             Thread { val txt = runCatching { val con = java.net.URL("https://api.quran.com/api/v4/recitations/$id/by_chapter/$su?fields=segments&per_page=300").openConnection() as java.net.HttpURLConnection
