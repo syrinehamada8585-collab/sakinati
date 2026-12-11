@@ -183,13 +183,27 @@ class AlarmReceiver : BroadcastReceiver() {
     private fun haidMsg2(c: Context, idx: Int): String? {
         val fri = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.FRIDAY
         val l = when (Tx.lang(c)) { "fr" -> 0; "ar", "ur" -> 1; else -> 2 }
-        val m = when {
+        val m: Array<String> = when {
             idx == 0 -> arrayOf("☀️ Tes adhkar du matin restent permis : « Asbaḥnā wa aṣbaḥa-l-mulku lillāh… » (Muslim 2723).", "☀️ أذكار الصباح مشروعة لكِ في كل حال: «أصبحنا وأصبح الملك لله…» (مسلم 2723).", "☀️ Your morning adhkar remain allowed: “Asbahna wa asbaha-l-mulku lillah…” (Muslim 2723).")
             idx == 4 -> arrayOf("🌙 Adhkar du soir : « Amsaynā wa amsā-l-mulku lillāh… » (Muslim 2723). Le dhikr est permis à tout moment.", "🌙 أذكار المساء: «أمسينا وأمسى الملك لله…» (مسلم 2723)، والذكر مشروع في كل حال.", "🌙 Evening adhkar: “Amsayna wa amsa-l-mulku lillah…” (Muslim 2723). Dhikr is allowed at all times.")
             idx == 5 -> arrayOf("😴 Avant de dormir : SubḥānAllāh 33, Al-ḥamdu lillāh 33, Allāhu akbar 34 (Bukhari 3705, Muslim 2727).", "😴 قبل النوم: سبحان الله 33، الحمد لله 33، الله أكبر 34 (البخاري 3705، مسلم 2727).", "😴 Before sleeping: SubhanAllah 33, Alhamdulillah 33, Allahu akbar 34 (Bukhari 3705, Muslim 2727).")
             idx == 2 && fri -> arrayOf("🌹 Vendredi : multiplie les prières sur le Prophète ﷺ (Abu Dawud 1047) et invoque, il y a une heure d'exaucement (Bukhari 935).", "🌹 يوم الجمعة: أكثري من الصلاة على النبي ﷺ (أبو داود 1047)، وادعي ففيه ساعة إجابة (البخاري 935).", "🌹 Friday: send many blessings on the Prophet ﷺ (Abu Dawud 1047) and make dua, there is an hour of answer (Bukhari 935).")
+            idx == 2 || idx == 3 -> { val d = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR); WELL[Math.floorMod(d * 2 + idx, WELL.size)] }
             else -> return null }
         return m[l] }
+    /** Pendant les règles : santé, moral et actes possibles (sources ; conseils de bien-être généraux, pas médicaux). */
+    private val WELL = arrayOf(
+        arrayOf("🤍 « C'est une chose qu'Allah a prescrite aux filles d'Adam » (Bukhari 294) : aucune faute, ton lien avec Allah continue.", "🤍 «هذا شيءٌ كتبه الله على بنات آدم» (البخاري 294): لا حرج عليكِ، وصلتكِ بالله مستمرة.", "🤍 “This is something Allah has decreed for the daughters of Adam” (Bukhari 294): no blame, your bond with Allah continues."),
+        arrayOf("💧 Bois de l'eau régulièrement et repose-toi : ton corps fait un effort ces jours-ci.", "💧 اشربي الماء بانتظام وخذي قسطًا من الراحة، فجسمكِ يبذل جهدًا في هذه الأيام.", "💧 Drink water regularly and rest: your body is working hard these days."),
+        arrayOf("🔥 Une bouillotte chaude et une marche douce peuvent soulager les crampes. Douleur forte ou inhabituelle : consulte un médecin.", "🔥 الكمّادة الدافئة والمشي الخفيف قد يخففان التقلصات، وإن كان الألم شديدًا أو غير معتاد فاستشيري الطبيب.", "🔥 A warm compress and a gentle walk may ease cramps. Severe or unusual pain: see a doctor."),
+        arrayOf("🥗 Pense aux aliments riches en fer : lentilles, épinards, viande, dattes.", "🥗 احرصي على الأطعمة الغنية بالحديد: العدس، السبانخ، اللحم، التمر.", "🥗 Think of iron-rich foods: lentils, spinach, meat, dates."),
+        arrayOf("😴 Dors suffisamment. Ton humeur peut varier, c'est normal : sois douce avec toi-même.", "😴 نامي جيدًا، وتقلّب المزاج في هذه الأيام أمر طبيعي، فترفّقي بنفسكِ.", "😴 Sleep enough. Mood changes are normal: be gentle with yourself."),
+        arrayOf("🤲 Invoque, Allah est proche : « Je réponds à l'appel de celui qui M'invoque » (Coran 2:186).", "🤲 ادعي فالله قريب: ﴿أُجِيبُ دَعْوَةَ الدَّاعِ إِذَا دَعَانِ﴾ (البقرة 186).", "🤲 Make dua, Allah is near: “I answer the call of the caller” (Quran 2:186)."),
+        arrayOf("🎧 Écoute un peu de Coran aujourd'hui avec ton récitateur.", "🎧 استمعي اليوم إلى شيء من القرآن بصوت قارئكِ.", "🎧 Listen to some Quran today with your reciter."),
+        arrayOf("📿 Astaghfirullah 100 fois dans la journée : le Prophète ﷺ le faisait (Muslim 2702).", "📿 أستغفر الله مئة مرة في اليوم، فقد كان النبي ﷺ يفعل ذلك (مسلم 2702).", "📿 Astaghfirullah 100 times today: the Prophet ﷺ did so (Muslim 2702)."),
+        arrayOf("💝 Une petite sadaqa ou un sourire : « ton sourire à ton frère est une aumône » (Tirmidhi 1956).", "💝 صدقة صغيرة أو ابتسامة: «تبسّمك في وجه أخيك لك صدقة» (الترمذي 1956).", "💝 A small charity or a smile: “your smile to your brother is charity” (Tirmidhi 1956)."),
+        arrayOf("📚 Profite de ces jours pour apprendre : ouvre un guide de l'appli (manières, pureté, piliers).", "📚 اغتنمي هذه الأيام في التعلّم: افتحي دليلًا من التطبيق (الآداب، الطهارة، الأركان).", "📚 Use these days to learn: open a guide in the app (manners, purity, pillars).")
+    )
     private fun haidChkT(c: Context) = when (Tx.lang(c)) { "fr" -> "🌸 As-tu vu la pureté ? Retour à la prière"; "ar", "ur" -> "🌸 هل طهرتِ؟ حان وقت العودة إلى الصلاة"; else -> "🌸 Pure now? Time to return to prayer" }
     private fun haidChkB(c: Context) = when (Tx.lang(c)) {
         "fr" -> "Si tu as vu la pureté : ghusl, puis prie la prière de l'heure. Les prières de la période ne se rattrapent pas, les jours de jeûne oui (Muslim 335). Touche pour noter la fin."
