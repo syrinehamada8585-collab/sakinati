@@ -63,9 +63,9 @@ class PrayerWidget : AppWidgetProvider() {
         private fun ongoing(c: Context, next: String, target: Long, place: String, hij: String, sun: String, line: String) {
             val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
             if (!Store.on(c, "ongoing", true)) { nm.cancel(4242); return }
-            if (nm.getNotificationChannel("ongoing") == null) nm.createNotificationChannel(android.app.NotificationChannel("ongoing", Tx.t(c, "ongCh") ?: "Horaires du jour", android.app.NotificationManager.IMPORTANCE_LOW).apply { setSound(null, null); enableVibration(false); setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC })
+            runCatching { nm.deleteNotificationChannel("ongoing") }; if (nm.getNotificationChannel("ongoing2") == null) nm.createNotificationChannel(android.app.NotificationChannel("ongoing2", Tx.t(c, "ongCh") ?: "Horaires du jour", android.app.NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null); enableVibration(false); setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC })
             val title = "⏳ " + (Tx.t(c, "nextIn") ?: "%p dans").replace("%p", next)
-            val n = android.app.Notification.Builder(c, "ongoing").setSmallIcon(R.drawable.ic_sakina).setContentTitle(title)
+            val n = android.app.Notification.Builder(c, "ongoing2").setSmallIcon(R.drawable.ic_sakina).setContentTitle(title)
                 .setContentText("🕌 $next " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(java.util.Date(target)) + "  ·  📍 $place")
                 .setWhen(target).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true).setOngoing(true).setOnlyAlertOnce(true)
                 .setColor(0xFF0E4A37.toInt()).setVisibility(android.app.Notification.VISIBILITY_PUBLIC)

@@ -39,9 +39,9 @@ object LockWall {
     /** Petite carte sur l'écran verrouillé (notification discrète), sans toucher au fond d'écran. */
     fun apply(c: Context): Boolean = runCatching {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-        if (nm.getNotificationChannel("ayah") == null) nm.createNotificationChannel(android.app.NotificationChannel("ayah", "آية اليوم", android.app.NotificationManager.IMPORTANCE_LOW).apply { setSound(null, null); enableVibration(false); setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC })
+        runCatching { nm.deleteNotificationChannel("ayah") }; if (nm.getNotificationChannel("ayah2") == null) nm.createNotificationChannel(android.app.NotificationChannel("ayah2", "آية اليوم · Verset du jour", android.app.NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null); enableVibration(false); setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC })
         val (t, r) = today()
-        val n = android.app.Notification.Builder(c, "ayah").setSmallIcon(R.drawable.ic_sakina).setContentTitle("📖 $r").setContentText(t)
+        val n = android.app.Notification.Builder(c, "ayah2").setSmallIcon(R.drawable.ic_sakina).setContentTitle("📖 $r").setContentText(t)
             .setStyle(android.app.Notification.BigTextStyle().bigText(t)).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
             .setColor(0xFF0E4A37.toInt()).setVisibility(android.app.Notification.VISIBILITY_PUBLIC)
             .setContentIntent(android.app.PendingIntent.getActivity(c, 5, android.content.Intent(c, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)).build()
