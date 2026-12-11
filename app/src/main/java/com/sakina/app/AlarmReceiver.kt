@@ -74,6 +74,12 @@ class AlarmReceiver : BroadcastReceiver() {
             "tasbih" -> Triple(t("tasb", "📿 Un moment de tasbih"), Tx.t(c, "tasbB") ?: TASBIH[Math.floorMod(idx, TASBIH.size)], "doux")
             "haid" -> { val hd = Store.haidDay(c); val tt = t("haidT", "🌸 %p · un moment de dhikr").replace("%p", pn) + if (hd > 0) " · " + (Tx.t(c, "haidD") ?: hdDay(c)).replace("%n", hd.toString()) else ""
                 Triple(tt, haidMsg2(c, idx) ?: haidMsg(c, idx * 7 + java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)), "doux") }
+            "duha" -> when (Tx.lang(c)) { "fr" -> Triple("☀️ C'est l'heure de Duha", "2 rak'as suffisent comme aumône pour chacune de tes articulations (Muslim 720). Meilleur moment : quand la chaleur monte (Muslim 748).", "doux")
+                "ar", "ur" -> Triple("☀️ وقت صلاة الضحى", "ركعتان من الضحى تجزئان عن صدقة كل مفصل (مسلم 720)، وأفضلها حين يشتد الحر (مسلم 748).", "doux")
+                else -> Triple("☀️ Time for Duha", "2 rak'as suffice as charity for each of your joints (Muslim 720). Best when the heat rises (Muslim 748).", "doux") }
+            "witr" -> when (Tx.lang(c)) { "fr" -> Triple("✨ N'oublie pas le Witr", "« Faites du witr votre dernière prière de la nuit » (Bukhari 998). Si tu crains de ne pas te réveiller, prie-le avant de dormir (Muslim 755).", "doux")
+                "ar", "ur" -> Triple("✨ لا تنسَ الوتر", "«اجعلوا آخر صلاتكم بالليل وترًا» (البخاري 998)، ومن خاف ألا يقوم آخر الليل فليوتر قبل أن ينام (مسلم 755).", "doux")
+                else -> Triple("✨ Don't forget Witr", "“Make witr your last prayer of the night” (Bukhari 998). If you fear not waking, pray it before sleeping (Muslim 755).", "doux") }
             "iftar" -> when (Tx.lang(c)) { "fr" -> Triple("🌙 Iftar dans 5 min", "Dou'a de la rupture : « Dhahaba-ẓ-ẓamaʾ, wa-btallati-l-ʿurūq, wa thabata-l-ajru in shāʾ Allāh » (Abu Dawud 2357). Le jeûneur a une invocation non rejetée (Ibn Majah 1753).", "doux")
                 "ar", "ur" -> Triple("🌙 الإفطار بعد 5 دقائق", "دعاء الإفطار: «ذَهَبَ الظَّمَأُ، وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ» (أبو داود 2357). وللصائم عند فطره دعوة لا تُرد (ابن ماجه 1753).", "doux")
                 else -> Triple("🌙 Iftar in 5 min", "Iftar dua: “Dhahaba-z-zama', wabtallati-l-'uruq, wa thabata-l-ajru in sha' Allah” (Abu Dawud 2357). The fasting person has a dua that is not rejected (Ibn Majah 1753).", "doux") }
@@ -89,7 +95,7 @@ class AlarmReceiver : BroadcastReceiver() {
             "qada" -> Triple(t("qada", "🌙 Jeûne à rattraper : %n jour(s)").replace("%n", Store.qadaLeft(c).toString()), (Tx.t(c, "qadaB2") ?: QADA[Math.floorMod(idx, QADA.size)]) + (Store.ramadanDays(c).let { if (it in 1..400) "\n" + t("ram", "Ramadan dans %n jours.").replace("%n", it.toString()) else "" }), "doux")
             else -> Triple(t("quran", "📖 Coran : votre page du jour"), t("khatma", "Continuez votre khatma"), "doux")
         }
-        val typ = when (kind) { "eau" -> "eau"; "tasbih", "dhikr" -> "tasbih"; "qada", "qadaP" -> "qada"; "haid", "haidChk", "iftar", "sadaqa" -> "dua"; else -> null }
+        val typ = when (kind) { "eau" -> "eau"; "tasbih", "dhikr" -> "tasbih"; "qada", "qadaP" -> "qada"; "haid", "haidChk", "iftar", "duha", "witr", "sadaqa" -> "dua"; else -> null }
         val say = if (!Store.on(c, "voice", true)) null else when (kind) {
             "before" -> "بقيت ربع ساعة على صلاة $ar، استعدّ بالوضوء"
             "adhkarM" -> "حان وقت أذكار الصباح، خمس دقائق لقلبك"

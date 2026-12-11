@@ -51,6 +51,8 @@ object Scheduler {
             // Demander « as-tu prié ? » 40 min après l'adhan, puis après la fin du temps, si la prière n'est pas notée.
             if (Store.on(c, "pcheck", true) && !Store.on(c, "haid", false)) { val f2 = t[0] + 24; val st = listOf(t[0], t[2], t[3], t[4], t[5]); val ends = listOf(t[1], t[3], t[4], t[5], (t[4] + f2) / 2)
                 for (j in 0..4) { list += Ev(PrayerTimes.toMillis(day, st[j] + 40 / 60.0), "pcheck", j); list += Ev(PrayerTimes.toMillis(day, ends[j] + 10 / 60.0), "plate", j) } }
+            // Nawafil : Duha à l'heure recommandée (quand la chaleur monte) et Witr après l'Isha.
+            if (Store.on(c, "nafl", true) && !haid) { list += Ev(PrayerTimes.toMillis(day, t[1] + (t[2] - t[1]) * 0.45), "duha", day.get(Calendar.DAY_OF_YEAR)); list += Ev(PrayerTimes.toMillis(day, t[5] + 1.25), "witr", day.get(Calendar.DAY_OF_YEAR)) }
             if (Store.on(c, "dhikr", true)) for ((k, hh) in listOf(11.25, 18.75).withIndex()) list += Ev(PrayerTimes.toMillis(day, hh), "dhikr", day.get(Calendar.DAY_OF_YEAR) * 2 + k)
             if (Store.gender(c).isNotEmpty() && day.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY && !(Store.gender(c) == "f" && Store.on(c, "haid", false))) list += Ev(PrayerTimes.toMillis(day, 9.0), "jum", day.get(Calendar.WEEK_OF_YEAR))
             if (Store.on(c, "sadaqa", true) && day.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) list += Ev(PrayerTimes.toMillis(day, 10.5), "sadaqa", day.get(Calendar.WEEK_OF_YEAR))

@@ -197,7 +197,7 @@ class MainActivity : Activity() {
                 out.put(org.json.JSONObject().put("t", o.getLong("t")).put("title", o.getString("title").take(80)).put("body", o.getString("body").take(160))) } }
             Store.setOccasions(this@MainActivity, out.toString()); Scheduler.scheduleNext(this@MainActivity)
         }
-        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid" || k == "lockwall" || k == "dhikr" || k == "sadaqa" || k == "endsoon" || k == "pcheck" || k == "ongoing" || k == "badk") { Store.setOn(this@MainActivity, k, v); if (k == "haid") { val e = Store.sp(this@MainActivity).edit(); if (v) { if (!Store.sp(this@MainActivity).contains("haid_s")) e.putLong("haid_s", System.currentTimeMillis()) } else e.remove("haid_s"); e.apply() }; Scheduler.scheduleNext(this@MainActivity) } }
+        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid" || k == "lockwall" || k == "dhikr" || k == "sadaqa" || k == "endsoon" || k == "pcheck" || k == "ongoing" || k == "badk" || k == "nafl") { Store.setOn(this@MainActivity, k, v); if (k == "haid") { val e = Store.sp(this@MainActivity).edit(); if (v) { if (!Store.sp(this@MainActivity).contains("haid_s")) e.putLong("haid_s", System.currentTimeMillis()) } else e.remove("haid_s"); e.apply() }; Scheduler.scheduleNext(this@MainActivity) } }
         /** État des réglages qui empêchent les notifications d'arriver (toutes versions d'Android, Samsung compris). */
         @JavascriptInterface fun notifStatus(): String {
             val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
