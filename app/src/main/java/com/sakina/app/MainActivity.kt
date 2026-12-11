@@ -222,7 +222,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun takeQadaDone(): String = Store.takeDone(this@MainActivity)
         @JavascriptInterface fun takePrayed(): String = Store.takePrayed(this@MainActivity)
         @JavascriptInterface fun setPrayedToday(day: String, p: String, x: Boolean) = Store.setPrayed(this@MainActivity, day.take(12), p.take(40), x)
-        @JavascriptInterface fun setGender(v: String) { Store.setGender(this@MainActivity, v); Scheduler.scheduleNext(this@MainActivity) }
+        @JavascriptInterface fun setGender(v: String) { val old = Store.gender(this@MainActivity); Store.setGender(this@MainActivity, v); Scheduler.scheduleNext(this@MainActivity); if (old != Store.gender(this@MainActivity)) runOnUiThread { runCatching { PrayerWidget.updateAll(this@MainActivity) }; runCatching { AyahWidget.updateAll(this@MainActivity) }; runCatching { if (Store.on(this@MainActivity, "lockwall", true)) LockWall.apply(this@MainActivity) } } }
         @JavascriptInterface fun getMuezzin(): String = Store.muezzin(this@MainActivity)
         @JavascriptInterface fun setMuezzin(v: String) = Store.setMuezzin(this@MainActivity, v)
         @JavascriptInterface fun pickMuezzin() = runOnUiThread { runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"), 42) } }
