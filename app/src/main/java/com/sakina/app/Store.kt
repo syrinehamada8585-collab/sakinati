@@ -24,9 +24,20 @@ object Store {
     /** true si le nom de lieu a pu être trouvé (Internet) lors du dernier calcul. */
     var lastGeoOk = false
     @SuppressLint("MissingPermission")
+    /** Un seul lieu pour toute l'application : si la ville est choisie à la main dans l'appli, le widget, la carte et les notifications l'utilisent aussi. */
+    fun setManualPlace(c: Context, auto: Boolean, lat: Double, lng: Double, name: String) {
+        val e = sp(c).edit().putBoolean("locAuto", auto)
+        if (!auto && lat in -90.0..90.0 && lng in -180.0..180.0 && (lat != 0.0 || lng != 0.0)) e.putFloat("mlat", lat.toFloat()).putFloat("mlng", lng.toFloat()).putString("plName", name.take(60))
+        e.apply()
+    }
     fun refreshLocation(c: Context, fix: android.location.Location? = null): Place {
         val p = sp(c)
         lastGeoOk = false
+        if (!p.getBoolean("locAuto", true) && p.contains("mlat")) {
+            val la = p.getFloat("mlat", 36.8065f); val ln = p.getFloat("mlng", 10.1815f)
+            p.edit().putFloat("lat", la).putFloat("lng", ln).apply()
+            return Place(la.toDouble(), ln.toDouble(), p.getString("cc", "TN"), p.getString("plName", null) ?: p.getString("city", "Tunis") ?: "Tunis")
+        }
         try {
             val loc = fix ?: lastKnown(c)
             if (loc != null) {

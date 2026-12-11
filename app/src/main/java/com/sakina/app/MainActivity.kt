@@ -243,6 +243,9 @@ class MainActivity : Activity() {
         @JavascriptInterface fun stopSpeak() = runOnUiThread { runCatching { tts?.stop() } }
         /** Voix de lecture unique (paramètres) : liste, choix, vitesse, essai. */
         @JavascriptInterface fun ttsVoices(): String { val e = tts; if (e == null || !ttsOk) { runOnUiThread { if (tts == null) tts = android.speech.tts.TextToSpeech(this@MainActivity) { st -> ttsOk = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsOk) web.evaluateJavascript("window.onVoices&&onVoices()", null) } }; return "[]" }; return Voice.list(e) }
+        @JavascriptInterface fun setManualPlace(auto: Boolean, lat: Double, lng: Double, name: String) { val st = Store.sp(this@MainActivity); val old = "${st.getBoolean("locAuto", true)}|${st.getFloat("mlat", 0f)}|${st.getFloat("mlng", 0f)}|${st.getString("plName", "")}"
+            Store.setManualPlace(this@MainActivity, auto, lat, lng, name)
+            if (old != "${st.getBoolean("locAuto", true)}|${st.getFloat("mlat", 0f)}|${st.getFloat("mlng", 0f)}|${st.getString("plName", "")}") Thread { Scheduler.scheduleNext(this@MainActivity); runOnUiThread { runCatching { PrayerWidget.updateAll(this@MainActivity) }; runCatching { AyahWidget.updateAll(this@MainActivity) } } }.start() }
         @JavascriptInterface fun ttsVoice(): String = Voice.name(this@MainActivity)
         @JavascriptInterface fun setTtsVoice(n: String) = Voice.setName(this@MainActivity, n)
         @JavascriptInterface fun ttsRate(): String = Voice.rate(this@MainActivity).toString()
