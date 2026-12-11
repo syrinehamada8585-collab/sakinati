@@ -522,7 +522,10 @@ section[id^=v-]{scroll-margin-top:12px}
 
 <style>
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs .in{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;max-width:600px}
+nav.tabs .in{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;max-width:600px}
+.nm{overflow-wrap:anywhere;font-size:clamp(11px,3.6vw,16px)}
+h3 span,.qd span,.card button,.hub a{overflow-wrap:anywhere;min-width:0}
+@media (max-width:340px){.card h3{font-size:15px}.qd b{min-width:32px}}
 nav.tabs button{border:0;background:none;padding:8px 1px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);min-height:60px;white-space:nowrap;overflow:hidden}
 nav.tabs svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--green2);font-weight:700}
@@ -901,7 +904,7 @@ function renderTabs(){
   if(S.tab==='qibla'||S.tab==='tasbih')S.tab='set';
   if(S.tab==='fast'){S.tab='prog';setTimeout(()=>{const f=$('#v-fast');if(f){f.scrollIntoView({block:'start'});window.scrollBy(0,-110)}},120)}
   const tb=[['pray',L().pray],['quran',L().quran],['dua',L().dua],['prog',GEN()==='f'?L().tabF:GEN()==='m'?L().tabM:L().prog],['set',L().more]];
-  $('#tabs .in').innerHTML=tb.map(([k,n])=>`<button data-tab="${k}" ${S.tab===k?'aria-current="page"':''}>${svgI(k==='set'?'more':k)}<span>${n}</span></button>`).join('');
+  $('#tabs .in').innerHTML=tb.map(([k,n])=>`<button data-tab="${k}" ${S.tab===k?'aria-current="page"':''}>${svgI(k==='set'?'prog':k==='prog'?'more':k)}<span>${n}</span></button>`).join('');
   ['pray','dua','quran','prog'].forEach(k=>$('#v-'+k).classList.toggle('hidden',S.tab!==k));$('#v-fast').classList.toggle('hidden',S.tab!=='prog');setTimeout(()=>{try{renderSecNav()}catch(e){}},50);
   const SUBS=['v-fiqh','v-tasbih','v-qibla','v-msg','v-pil','v-sira','v-chat','v-ram','v-vid','v-guide','v-cards','v-quiz','v-set'];if(S.tab!=='set')S.sub=null;if(S.sub&&!SUBS.includes(S.sub))S.sub=null;
   SUBS.forEach(i=>{const e=$('#'+i);e&&e.classList.toggle('hidden',S.tab!=='set'||S.sub!==i)});
@@ -1459,7 +1462,7 @@ $('#sAsr').addEventListener('change',e=>{S.asr=+e.target.value;store.set('asr',S
 ['cLat','cLng','cTz'].forEach(id=>$('#'+id).addEventListener('change',e=>{const k={cLat:'lat',cLng:'lng',cTz:'tz'}[id],v=parseFloat(e.target.value);if(!isNaN(v)){S.cust[k]=v;store.set('cust',S.cust);header();renderPray();renderQibla()}}));
 $('#offs').addEventListener('change',e=>{const i=e.target.dataset.off;if(i==null)return;S.offs[+i]=Math.max(-30,Math.min(30,parseInt(e.target.value)||0));store.set('offs',S.offs);renderPray()});
 
-androidPlace();try{$('#verTxt').textContent=AND?'Android 4.8.7':(window.sakinaDesktop?'Ordinateur 4.8.7':'Web')}catch(e){}if(AND){$('#andCard').classList.remove('hidden');$('#icsCard').classList.add('hidden')}else if(!window.claude){$('#icsCard').classList.add('hidden')}
+androidPlace();try{$('#verTxt').textContent=AND?'Android 4.8.8':(window.sakinaDesktop?'Ordinateur 4.8.8':'Web')}catch(e){}if(AND){$('#andCard').classList.remove('hidden');$('#icsCard').classList.add('hidden')}else if(!window.claude){$('#icsCard').classList.add('hidden')}
 setInterval(()=>{if(!$('#app').classList.contains('hidden')){renderPray();ramLine();if(new Date().getSeconds()===0)autoTime();if(TB.day!==todayKey()){TB.day=todayKey();TB.tot=0;renderTasbih()}}},1000);
 function qfList(){return store.get('qfast',[]).filter(x=>x&&typeof x.d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.d))}
 function renderQF(){const l=CL(),ls=qfList(),left=ls.filter(x=>!x.ok).length;
