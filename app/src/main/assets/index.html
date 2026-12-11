@@ -1032,6 +1032,7 @@ function renderDuas(){
     return;
   }
   $('#cats').innerHTML=[{id:'all',[l]:L().all},{id:'fav',[l]:L().fav},{id:'mine',[l]:L().mine},{id:'names',[l]:L().names},...CATS].map(c=>`<button class="chip" data-cat="${c.id}" aria-pressed="${S.cat===c.id}">${c[l]||c.fr}</button>`).join('');
+  if(S.cat==='names'){renderNames();return}
   const list=DUAS.map((d,i)=>({...d,i})).filter(d=>(S.cat==='all'||(S.cat==='fav'?S.fav.includes(d.i):d.c===S.cat))&&(!q||(d._s=sScore(q,[d.t.fr,d.t.en,d.t.ar,d.a,d.r,d.m.fr,d.m.en,d.s,(CATS.find(c=>c.id===d.c)||{}).fr,(CATS.find(c=>c.id===d.c)||{}).ar,(CATS.find(c=>c.id===d.c)||{}).en].join(' ')))>=.5));if(q)list.sort((a,b)=>b._s-a._s);
   $('#duas').innerHTML=list.length?list.map(d=>`<article class="dua"><h3><span>${d.t[l]}</span><span style="display:flex;gap:6px;flex:none"><button class="icon" ${(store.get('vcHisn',true)&&hisnOf(d))?`data-hisn="${hisnOf(d)}" data-fb="${d.i}"`:`data-say="${d.i}"`} aria-label="${L().listen}" title="${esc((store.get('vcHisn',true)&&hisnOf(d))?L().hsReal:L().listen)}">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>'}</button><button class="icon" data-fav="${d.i}" aria-pressed="${S.fav.includes(d.i)}" aria-label="${L().fav}"><svg viewBox="0 0 24 24" fill="${S.fav.includes(d.i)?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg></button></span></h3><div class="arT">${d.a}</div>${ml?`<div class="tr">${d.r}</div><div class="mn">${d.m[ml]}</div>`:''}<div class="src">${esc(srcL(d.s))}</div>${qRefBtns(d.s)}</article>`).join(''):`<p class="note">${S.cat==='fav'?L().noFav:'—'}</p>`;if(q)$('#duas').insertAdjacentHTML('beforeend',webLinks(S.q,'d'));
 }
@@ -1137,7 +1138,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-hubg]');if
 function _hubOld(){$('#hub').innerHTML=G.filter(g=>g[1].length).map(([t,it])=>`<div class="hubH">${esc(t)}</div>`+it.map(x=>(x[2]=String(x[2]).replace(/^[^\p{L}\p{N}]+\s*/u,''),x)).map(x=>x[0].startsWith('http')?`<a href="${x[0]}" target="_blank" rel="noopener"><span>${x[1]}</span>${esc(x[2])}</a>`:`<a href="#${x[0]}" data-go="${x[0]}" class="${x[3]?'new':''}"><span>${x[1]}</span>${esc(x[2])}${x[3]?' <b class="bd">'+esc(L().hubNewB)+'</b>':''}</a>`).join('')).join('')}
 function renderNames(){
   const l=CL(),q=(S.q||'').trim().toLowerCase();
-  $('#duas').innerHTML='<div class="nm99">'+NAMES.map((n,i)=>({n,i})).filter(({n})=>!q||n.join(' ').toLowerCase().includes(q)).map(({n,i})=>`<div><div class="n">${i+1}</div><div class="a">${n[0]}</div>${l==='ar'?'':`<div class="t">${n[1]}</div><div class="m">${l==='en'?n[3]:n[2]}</div>`}</div>`).join('')+'</div>'+`<p class="prog" style="margin:8px 4px">📚 ${esc(L().nmSrc)}</p>`;
+  $('#duas').innerHTML=`<span class="qb" style="display:block;margin:0 0 8px"><button data-nmsay="1">🔊 ${esc(L().listen)}</button></span>`+'<div class="nm99">'+NAMES.map((n,i)=>({n,i})).filter(({n})=>!q||n.join(' ').toLowerCase().includes(q)).map(({n,i})=>`<div><div class="n">${i+1}</div><div class="a">${n[0]}</div>${l==='ar'?'':`<div class="t">${n[1]}</div><div class="m">${l==='en'?n[3]:n[2]}</div>`}</div>`).join('')+'</div>'+`<p class="prog" style="margin:8px 4px">📚 ${esc(L().nmSrc)}</p>`;
 }
 
 function renderHadith(){const n=new Date(),i=Math.floor((n-new Date(n.getFullYear(),0,0))/864e5)%HADITH.length,v=HADITH[i],l=S.lang||'fr';$('#hAr').textContent=v[0];$('#hMn').textContent=l==='ar'?'':(l==='en'?v[2]:v[1]);$('#hSrc').textContent='📚 '+srcL(v[3])}
@@ -1483,7 +1484,7 @@ $('#sAsr').addEventListener('change',e=>{S.asr=+e.target.value;store.set('asr',S
 ['cLat','cLng','cTz'].forEach(id=>$('#'+id).addEventListener('change',e=>{const k={cLat:'lat',cLng:'lng',cTz:'tz'}[id],v=parseFloat(e.target.value);if(!isNaN(v)){S.cust[k]=v;store.set('cust',S.cust);header();renderPray();renderQibla()}}));
 $('#offs').addEventListener('change',e=>{const i=e.target.dataset.off;if(i==null)return;S.offs[+i]=Math.max(-30,Math.min(30,parseInt(e.target.value)||0));store.set('offs',S.offs);renderPray()});
 
-androidPlace();try{$('#verTxt').textContent=AND?'Android 5.0.8':(window.sakinaDesktop?'Ordinateur 5.0.1':'Web')}catch(e){}if(AND){$('#andCard').classList.remove('hidden');$('#icsCard').classList.add('hidden')}else if(!window.claude){$('#icsCard').classList.add('hidden')}
+androidPlace();try{$('#verTxt').textContent=AND?'Android 5.0.9':(window.sakinaDesktop?'Ordinateur 5.0.1':'Web')}catch(e){}if(AND){$('#andCard').classList.remove('hidden');$('#icsCard').classList.add('hidden')}else if(!window.claude){$('#icsCard').classList.add('hidden')}
 setInterval(()=>{if(!$('#app').classList.contains('hidden')){renderPray();ramLine();if(new Date().getSeconds()===0)autoTime();if(TB.day!==todayKey()){TB.day=todayKey();TB.tot=0;renderTasbih()}}},1000);
 function qfList(){return store.get('qfast',[]).filter(x=>x&&typeof x.d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.d))}
 function renderQF(){const l=CL(),ls=qfList(),left=ls.filter(x=>!x.ok).length;
@@ -2155,6 +2156,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-rcpick]')){e.pr
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tf1]');if(!b)return;store.set('tfHintN',9);e.preventDefault();const [ss,aa]=b.dataset.tf1.split(':').map(Number);try{SEQ.on=false;if(AU.on)auStop()}catch(err){}let r=curRec();if(/^mp3q:/.test(r))r=recDefault();try{AND.playAyah(r,ss,aa)}catch(err){}});
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tfn]');if(!b)return;e.preventDefault();const [ss,aa]=b.dataset.tfn.split(':').map(Number),n=+(($('#tfN')||{}).value||2),mx=QD.s[ss-1].length,L2=[];for(let k=aa;k<aa+n&&k<=mx;k++)L2.push([ss,k]);try{if(AU.on)auStop()}catch(err){}if(/^mp3q:/.test(store.get('rec',recDefault()))){try{AND.playAyah(recDefault(),ss,aa)}catch(err){}return}qSeqPlay(L2)});
+
+document.addEventListener('click',e=>{if(e.target.closest('[data-nmsay]')){e.preventDefault();say(NAMES.map(n=>n[0]).join('، '))}});
 
 }
 </script>
