@@ -101,6 +101,8 @@ object Store {
     /** Migration 4.5.9 : récitateur des sons = Maher Al-Muaiqly (imam de La Mecque) si l'ancien défaut était resté. */
     /** 4.7.5 : la carte remplace le fond d'écran entier → on rend le fond d'écran d'origine. */
     fun migrate475(c: Context) { if (!sp(c).getBoolean("mig475", false)) { sp(c).edit().putBoolean("mig475", true).apply(); if (on(c, "lockwall", false)) { LockWall.clearWall(c); LockWall.apply(c) } } }
+    /** 4.8.6 : notification permanente et carte de l'écran verrouillé activées par défaut */
+    fun migrate486(c: Context) { if (!sp(c).getBoolean("mig486", false)) { sp(c).edit().putBoolean("mig486", true).putBoolean("on_lockwall", true).putBoolean("on_ongoing", true).apply(); runCatching { LockWall.apply(c) } } }
     fun migrate459(c: Context) { if (!sp(c).getBoolean("mig459", false)) { val r = sp(c).getString("cliprec", null); val e = sp(c).edit().putBoolean("mig459", true); if (r == null || r == "Alafasy_128kbps") e.putString("cliprec", "Maher_AlMuaiqly_64kbps"); e.apply() } }
     fun migrate45(c: Context) { if (!sp(c).getBoolean("mig45", false)) sp(c).edit().putString("snd_rappel", "takbir").putBoolean("mig45", true).apply() }
     fun setEndMin(c: Context, m: Int) = sp(c).edit().putInt("endmin", m.coerceIn(5, 90)).apply()

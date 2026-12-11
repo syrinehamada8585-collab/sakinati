@@ -35,7 +35,7 @@ class MainActivity : Activity() {
     }
 
     override fun onCreate(b: Bundle?) {
-        runCatching { Store.migrate45(this); Store.migrate459(this); Store.migrate475(this) }
+        runCatching { Store.migrate45(this); Store.migrate459(this); Store.migrate475(this); Store.migrate486(this) }
         super.onCreate(b)
         web = WebView(this)
         web.settings.javaScriptEnabled = true; web.settings.domStorageEnabled = true

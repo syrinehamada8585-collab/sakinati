@@ -33,7 +33,7 @@ object Scheduler {
             if (Store.qadaPray(c) > 0 && !haid) list += Ev(PrayerTimes.toMillis(day, t[5] + 0.75), "qadaP", day.get(Calendar.DAY_OF_YEAR))
             if (Store.on(c, "eau", true)) for (hh in listOf(9.0, 11.0, 13.5, 15.5, 17.5, 19.5)) list += Ev(PrayerTimes.toMillis(day, hh), "eau", (hh * 2).toInt() + day.get(Calendar.DAY_OF_YEAR))
             if (Store.on(c, "tasbih", true)) list += Ev(PrayerTimes.toMillis(day, 16.5), "tasbih", day.get(Calendar.DAY_OF_YEAR))
-            if (Store.on(c, "lockwall", false)) list += Ev(PrayerTimes.toMillis(day, 0.1), "lockwall", 0)
+            if (Store.on(c, "lockwall", true)) list += Ev(PrayerTimes.toMillis(day, 0.1), "lockwall", 0)
             // 20 min avant la fin de chaque prière (si elle n'est pas encore cochée)
             if (Store.on(c, "endsoon", true) && !Store.on(c, "haid", false)) { val f2 = t[0] + 24; val ends = listOf(t[1], t[3], t[4], t[5], (t[4] + f2) / 2)
                 for ((j, e) in ends.withIndex()) list += Ev(PrayerTimes.toMillis(day, e - Store.endMin(c) / 60.0), "endsoon", j) }
