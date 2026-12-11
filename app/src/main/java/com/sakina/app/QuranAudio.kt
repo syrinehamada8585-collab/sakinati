@@ -62,6 +62,8 @@ object QuranAudio {
         }
     }
 
+    /** Position de lecture du verset en cours (ms) et sa durée, pour surligner le mot récité. */
+    fun pos(): String = runCatching { val m = mp ?: return ""; if (!m.isPlaying) "" else "${m.currentPosition},${m.duration}" }.getOrDefault("")
     fun stop() { token++; stopPlayer() }
     private fun stopPlayer() { runCatching { mp?.stop(); mp?.release() }; mp = null }
 
