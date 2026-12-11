@@ -8,7 +8,7 @@ import java.util.Locale
 
 /** Position + réglages. La position GPS est relue à chaque alarme : en voyage tout se met à jour seul. */
 object Store {
-    private fun sp(c: Context) = c.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+    fun sp(c: Context) = c.getSharedPreferences("sakina", Context.MODE_PRIVATE)
     val NAMES_FR = arrayOf("Fajr", "Lever du soleil", "Dhuhr", "Asr", "Maghrib", "Isha")
     val NAMES_AR = arrayOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء")
 

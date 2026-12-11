@@ -63,7 +63,13 @@ class MainActivity : Activity() {
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("hash")?.takeIf { it.isNotEmpty() }?.let { web.loadUrl("file:///android_asset/index.html$it") } }
     override fun onPause() { super.onPause(); stopPreview() }
     override fun onResume() { super.onResume(); Scheduler.scheduleNext(this); freshLocation(); QuranAudio.prefetchClips(this)
-        runCatching { PrayerWidget.updateAll(this) }; AyahWidget.updateAll(this); runCatching { if (Store.on(this, "lockwall", true)) LockWall.apply(this) } }
+        runCatching { PrayerWidget.updateAll(this) }; AyahWidget.updateAll(this); runCatching { if (Store.on(this, "lockwall", true)) LockWall.apply(this) }
+        checkUpdate(false) }
+    private fun checkUpdate(force: Boolean) {
+        val sp = Store.sp(this); if (!force && System.currentTimeMillis() - sp.getLong("upd_t", 0) < 3 * 3600000L) { if (sp.getInt("upd_ready", 0) > Updater.local(this) && Updater.file(this).exists()) Updater.install(this); return }
+        sp.edit().putLong("upd_t", System.currentTimeMillis()).apply()
+        Thread { val n = runCatching { Updater.fetch(this) }.getOrDefault(0); runOnUiThread { runCatching { web.evaluateJavascript("window.onUpdate&&onUpdate($n)", null) }; if (n > 0) Updater.install(this) } }.start()
+    }
 
     /** À chaque ouverture : position GPS fraîche, puis l'application recalcule tout (horaires, qibla, méthode du pays). */
     @android.annotation.SuppressLint("MissingPermission")
@@ -245,6 +251,8 @@ class MainActivity : Activity() {
             if (on && !CalSync.allowed(this@MainActivity)) requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), 53)
             else Thread { val ok = CalSync.sync(this@MainActivity); runOnUiThread { web.evaluateJavascript("window.onCalSync&&onCalSync($ok)", null) } }.start() }
         @JavascriptInterface fun setPlaceName(n: String) { Store.setPlaceName(this@MainActivity, n.replace(Regex("[\\p{Cntrl}<>]"), "")); runCatching { PrayerWidget.updateAll(this@MainActivity) } }
+        @JavascriptInterface fun checkUpd() = runOnUiThread { checkUpdate(true) }
+        @JavascriptInterface fun buildNo(): Int = Updater.local(this@MainActivity)
         @JavascriptInterface fun pickLockPhoto() = runOnUiThread { runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 43) } }
         @JavascriptInterface fun hasLockPhoto(): Boolean = LockWall.photo(this@MainActivity).exists()
         @JavascriptInterface fun clearLockPhoto() { runCatching { LockWall.photo(this@MainActivity).delete(); LockWall.clearWall(this@MainActivity) } }

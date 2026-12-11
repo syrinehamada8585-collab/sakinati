@@ -19,6 +19,8 @@ jobs:
         run: |
           [ -s app/src/main/res/raw/adhan_said.mp3 ] || curl -fsSL --retry 3 -o app/src/main/res/raw/adhan_said.mp3 "https://www.repository.cam.ac.uk/bitstreams/01d10371-ced2-4f95-be08-17b22dbb3cb5/download" || echo "adhan non téléchargé"
           ls -la app/src/main/res/raw/
+      - name: Numéro de version pour la mise à jour automatique
+        run: echo "${{ github.run_number }}" > app/src/main/assets/build.txt
       - run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace
         env: { KS_PW: '${{ secrets.KS_PW }}' }
       - run: cp app/build/outputs/apk/debug/app-debug.apk Sakinati.apk
