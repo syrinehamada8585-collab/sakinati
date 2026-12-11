@@ -80,6 +80,6 @@ object LockWall {
         true
     }.getOrDefault(false)
 
-    fun clear(c: Context) { runCatching { (c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(4243) }; clearWall(c) }
+    fun clear(c: Context) { runCatching { (c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(4243) } }
     fun clearWall(c: Context) { runCatching { if (Build.VERSION.SDK_INT >= 24) WallpaperManager.getInstance(c).clear(WallpaperManager.FLAG_LOCK) } }
 }
