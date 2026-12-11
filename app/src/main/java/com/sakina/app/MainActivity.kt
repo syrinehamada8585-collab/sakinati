@@ -138,7 +138,16 @@ class MainActivity : Activity() {
             }.start()
             return
         }
-        if (req == 40) {
+        if (req == 43) {
+            val u = data?.data
+            if (res == RESULT_OK && u != null) Thread {
+                val ok = runCatching { contentResolver.openInputStream(u)?.use { i -> LockWall.savePhoto(this, i) } ?: false }.getOrDefault(false)
+                Store.setOn(this, "lockwall", true); val ap = LockWall.apply(this); Scheduler.scheduleNext(this)
+                runOnUiThread { web.evaluateJavascript("window.onLockPhoto&&onLockPhoto(${ok && ap})", null) }
+            }.start()
+            return
+        }
+        if (req == 42) {
             val u = data?.data
             if (res == RESULT_OK && u != null) {
                 runCatching { contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -202,7 +211,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setGender(v: String) { Store.setGender(this@MainActivity, v); Scheduler.scheduleNext(this@MainActivity) }
         @JavascriptInterface fun getMuezzin(): String = Store.muezzin(this@MainActivity)
         @JavascriptInterface fun setMuezzin(v: String) = Store.setMuezzin(this@MainActivity, v)
-        @JavascriptInterface fun pickMuezzin() = runOnUiThread { runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"), 40) } }
+        @JavascriptInterface fun pickMuezzin() = runOnUiThread { runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"), 42) } }
         @JavascriptInterface fun hasMuezzinFile(): Boolean = Store.muezzinFile(this@MainActivity) != null
         @JavascriptInterface fun setIqama(name: String, arr: String) { Store.setIqama(this@MainActivity, name, arr); Scheduler.scheduleNext(this@MainActivity) }
         @JavascriptInterface fun getAdhanStyleFor(k: Int): String = Store.adhanStyleFor(this@MainActivity, k.coerceIn(0, 4))
@@ -216,6 +225,9 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setQadaLeft(n: Int) { val ch = Store.qadaLeft(this@MainActivity) != n; Store.setQadaLeft(this@MainActivity, n); if (ch) Scheduler.scheduleNext(this@MainActivity) }
         @JavascriptInterface fun stopSpeak() = runOnUiThread { runCatching { tts?.stop() } }
         /** Livres PDF : copiés dans l'espace privé de l'app, affichés page par page (PdfRenderer, sans Internet). */
+        @JavascriptInterface fun pickLockPhoto() = runOnUiThread { runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 43) } }
+        @JavascriptInterface fun hasLockPhoto(): Boolean = LockWall.photo(this@MainActivity).exists()
+        @JavascriptInterface fun clearLockPhoto() { runCatching { LockWall.photo(this@MainActivity).delete(); LockWall.clearWall(this@MainActivity) } }
         @JavascriptInterface fun pickPdf() = runOnUiThread { runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf"), 40) } }
         @JavascriptInterface fun pdfList(): String { val d = java.io.File(filesDir, "pdf"); val a = org.json.JSONArray(); d.listFiles()?.sortedBy { it.name }?.forEach { a.put(it.name) }; return a.toString() }
         @JavascriptInterface fun pdfDelete(n: String) { pdfFile(n)?.delete() }

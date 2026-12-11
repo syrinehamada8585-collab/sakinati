@@ -36,6 +36,33 @@ object LockWall {
     /** Texte du jour (le même que le fond d'écran), pour la notification permanente de l'écran verrouillé. */
     fun today(): Pair<String, String> = TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % TEXTS.size]
 
+    fun photo(c: Context) = java.io.File(c.filesDir, "lockphoto.jpg")
+    /** Enregistre la photo choisie (réduite à la taille de l'écran) */
+    fun savePhoto(c: Context, inp: java.io.InputStream): Boolean = runCatching {
+        val bytes = inp.readBytes(); val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+        val dm = c.resources.displayMetrics; var smp = 1; while (o.outWidth / (smp * 2) >= dm.widthPixels && o.outHeight / (smp * 2) >= dm.heightPixels) smp *= 2
+        val b = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = smp }) ?: return false
+        photo(c).outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 92, it) }; true }.getOrDefault(false)
+    /** Ta photo + une petite carte (verset/doua du jour et sa source), comme un widget d'écran verrouillé */
+    fun applyPhoto(c: Context): Boolean = runCatching {
+        if (Build.VERSION.SDK_INT < 24 || !photo(c).exists()) return false
+        val src = BitmapFactory.decodeFile(photo(c).path) ?: return false
+        val dm = c.resources.displayMetrics; val w = dm.widthPixels; val h = dm.heightPixels
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val cv = Canvas(b)
+        val sc = maxOf(w / src.width.toFloat(), h / src.height.toFloat()); val sw = src.width * sc; val sh = src.height * sc
+        cv.drawBitmap(src, null, RectF((w - sw) / 2f, (h - sh) / 2f, (w + sw) / 2f, (h + sh) / 2f), Paint(Paint.FILTER_BITMAP_FLAG))
+        val (ar, ref) = today()
+        val pad = w * 0.05f; val cw = w * 0.82f; val left = (w - cw) / 2f
+        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); textSize = w / 20f; typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD) }
+        val lay = StaticLayout.Builder.obtain(ar, 0, ar.length, tp, (cw - 2 * pad).toInt()).setAlignment(Layout.Alignment.ALIGN_CENTER).setLineSpacing(w / 80f, 1f).setMaxLines(3).build()
+        val hp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE9C46A.toInt(); textSize = w / 30f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
+        val top = h * 0.30f; val chh = pad + hp.textSize + pad / 2 + lay.height + pad
+        cv.drawRoundRect(RectF(left, top, left + cw, top + chh), w * 0.05f, w * 0.05f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x8C000000.toInt() })
+        cv.drawText("📖 سكينتي · $ref", w / 2f, top + pad + hp.textSize * 0.8f, hp)
+        cv.save(); cv.translate(left + pad, top + pad + hp.textSize + pad / 2); lay.draw(cv); cv.restore()
+        WallpaperManager.getInstance(c).setBitmap(b, null, true, WallpaperManager.FLAG_LOCK); true
+    }.getOrDefault(false)
+
     /** Petite carte sur l'écran verrouillé (notification discrète), sans toucher au fond d'écran. */
     fun apply(c: Context): Boolean = runCatching {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
@@ -45,7 +72,7 @@ object LockWall {
             .setStyle(android.app.Notification.BigTextStyle().bigText(t)).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
             .setColor(0xFF0E4A37.toInt()).setVisibility(android.app.Notification.VISIBILITY_PUBLIC)
             .setContentIntent(android.app.PendingIntent.getActivity(c, 5, android.content.Intent(c, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)).build()
-        nm.notify(4243, n); true
+        nm.notify(4243, n); runCatching { applyPhoto(c) }; true
     }.getOrDefault(false)
 
     /** Ancienne version (fond d'écran entier) — gardée mais plus utilisée. */
@@ -80,6 +107,6 @@ object LockWall {
         true
     }.getOrDefault(false)
 
-    fun clear(c: Context) { runCatching { (c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(4243) } }
+    fun clear(c: Context) { runCatching { (c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(4243) }; if (photo(c).exists()) clearWall(c) }
     fun clearWall(c: Context) { runCatching { if (Build.VERSION.SDK_INT >= 24) WallpaperManager.getInstance(c).clear(WallpaperManager.FLAG_LOCK) } }
 }
