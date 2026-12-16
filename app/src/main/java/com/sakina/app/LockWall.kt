@@ -40,7 +40,7 @@ object LockWall {
     fun context(c: Context): Pair<String, String> {
         val cal = java.util.Calendar.getInstance(); val h = cal.get(java.util.Calendar.HOUR_OF_DAY) + cal.get(java.util.Calendar.MINUTE) / 60.0
         val dow = cal.get(java.util.Calendar.DAY_OF_WEEK)
-        val t = runCatching { val pl = Store.place(c); PrayerTimes.compute(PrayerTimes.now(), pl.lat, pl.lng, Methods.forCountry(pl.country), Store.asr(c)) }.getOrNull()
+        val t = runCatching { val pl = Store.place(c); PrayerTimes.compute(PrayerTimes.now(), pl.lat, pl.lng, Store.method(c, pl), Store.asr(c)) }.getOrNull()
         val haid = Store.on(c, "haid", false)
         if (t != null) {
             if (h >= t[0] && h < t[1] + 1) return "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ" to "☀️ أذكار الصباح · مسلم 2723"

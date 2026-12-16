@@ -70,9 +70,10 @@ class MainActivity : Activity() {
         runCatching { PrayerWidget.updateAll(this) }; AyahWidget.updateAll(this); runCatching { if (Store.on(this, "lockwall", true)) LockWall.apply(this) }
         checkUpdate(false) }
     private fun checkUpdate(force: Boolean) {
+        runCatching { Updater.cleanup(this) }
         val sp = Store.sp(this); if (!force && System.currentTimeMillis() - sp.getLong("upd_t", 0) < 3 * 3600000L) { if (sp.getInt("upd_ready", 0) > Updater.local(this) && Updater.file(this).exists()) Updater.install(this); return }
         sp.edit().putLong("upd_t", System.currentTimeMillis()).apply()
-        Thread { val n = runCatching { Updater.fetch(this) }.getOrDefault(0); runOnUiThread { runCatching { web.evaluateJavascript("window.onUpdate&&onUpdate($n)", null) }; if (n > 0) Updater.install(this) } }.start()
+        Thread { val n = runCatching { Updater.fetch(this) }.getOrDefault(0); runOnUiThread { runCatching { web.evaluateJavascript("window.onUpdate&&onUpdate($n)", null) }; if (n > 0) Updater.install(this, force) } }.start()
     }
 
     /** À chaque ouverture : position GPS fraîche, puis l'application recalcule tout (horaires, qibla, méthode du pays). */
@@ -111,6 +112,11 @@ class MainActivity : Activity() {
     }
     private var prevMp: android.media.MediaPlayer? = null
     private var prevName: String? = null
+    /** 5.9 : un seul son à la fois. Avant chaque lecture : on coupe l'adhan en cours et les sons de la page web. */
+    private fun hushOthers() {
+        if (AdhanService.running) runCatching { startService(Intent(this, AdhanService::class.java).setAction("STOP")) }
+        runCatching { web.evaluateJavascript("window.hushWeb&&hushWeb()", null) }
+    }
     private fun stopPreview() {
         val wasAlarm = prevName == "reveil" || prevName == "takbir"
         runCatching { prevMp?.stop() }; runCatching { prevMp?.release() }; prevMp = null; prevName = null
@@ -217,6 +223,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun getOn(k: String): Boolean = Store.on(this@MainActivity, k, true)
         @JavascriptInterface fun setRamadanStart(t: Double) { Store.setRamadanStart(this@MainActivity, t.toLong()) }
         @JavascriptInterface fun setLang(l: String) { val ch = Store.lang(this@MainActivity) != l; Store.setLang(this@MainActivity, l); if (ch) runOnUiThread { freshLocation() } }
+        @JavascriptInterface fun setCalc(j: String) { val old = Store.sp(this@MainActivity).getString("calc", "") + Store.asr(this@MainActivity); if (Store.setCalc(this@MainActivity, j.take(300)) && old != Store.sp(this@MainActivity).getString("calc", "") + Store.asr(this@MainActivity)) runOnUiThread { Scheduler.scheduleNext(this@MainActivity); runCatching { PrayerWidget.updateAll(this@MainActivity) }; runCatching { if (Store.on(this@MainActivity, "lockwall", true)) LockWall.apply(this@MainActivity) } } }
         @JavascriptInterface fun refreshLocation() { runOnUiThread { freshLocation() } }
         @JavascriptInterface fun setAlarmMode(v: Boolean) = Store.setAlarmMode(this@MainActivity, v)
         @JavascriptInterface fun getAlarmMode(): Boolean = Store.alarmMode(this@MainActivity)
@@ -290,7 +297,7 @@ class MainActivity : Activity() {
             }
         }.getOrDefault("")
         @JavascriptInterface fun speakLang(t: String, lang: String) = runOnUiThread {
-            stopPreview(); QuranAudio.stop()
+            stopPreview(); QuranAudio.stop(); hushOthers()
             val loc = when (lang) { "fr" -> java.util.Locale.FRENCH; "en" -> java.util.Locale.ENGLISH; else -> java.util.Locale("ar") }
             val go = { val e = tts; if (e != null) { if (e.isSpeaking) e.stop() else { Voice.apply(this@MainActivity, e, loc)
                 e.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() { override fun onStart(id: String?) {}
@@ -300,7 +307,7 @@ class MainActivity : Activity() {
             if (tts == null) tts = android.speech.tts.TextToSpeech(this@MainActivity) { st -> ttsOk = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsOk) go() } else if (ttsOk) go()
         }
         @JavascriptInterface fun speak(t: String) = runOnUiThread {
-            stopPreview(); QuranAudio.stop()
+            stopPreview(); QuranAudio.stop(); hushOthers()
             if (tts == null) tts = android.speech.tts.TextToSpeech(this@MainActivity) { st -> ttsOk = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsOk) speakNow(t) }
             else if (ttsOk) speakNow(t)
         }
@@ -344,7 +351,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun getStyle(): String = Store.style(this@MainActivity)
         /** Aperçu d'un son : un seul à la fois (le précédent s'arrête). L'arrêt d'un son en cours passe par stopPreviewSound. */
         @JavascriptInterface fun previewSound(name: String) = runOnUiThread {
-            stopPreview(); QuranAudio.stop(); runCatching { tts?.stop() }; web.evaluateJavascript("window.onExtStop&&onExtStop()", null)
+            stopPreview(); QuranAudio.stop(); runCatching { tts?.stop() }; hushOthers(); web.evaluateJavascript("window.onExtStop&&onExtStop()", null)
             prevName = name
             if (name == "reveil" || name == "takbir") { AdhanService.startSound(this@MainActivity, "Aperçu", name); return@runOnUiThread }
             val done: (android.media.MediaPlayer) -> Unit = { mp -> runCatching { mp.release() }; if (prevMp === mp) { prevMp = null; prevName = null }; web.evaluateJavascript("window.onPrevEnd&&onPrevEnd()", null) }
@@ -392,7 +399,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun isAndroid() = true
         @JavascriptInterface fun playAyah(rec: String, s: Int, a: Int) = runOnUiThread {
             if (prevName != null) web.evaluateJavascript("window.onPrevEnd&&onPrevEnd()", null)
-            stopPreview(); runCatching { tts?.stop() }
+            stopPreview(); runCatching { tts?.stop() }; hushOthers()
             QuranAudio.play(this@MainActivity, rec, s, a) { ok -> web.evaluateJavascript("window.onAyahEnd&&window.onAyahEnd($ok)", null) }
         }
         @JavascriptInterface fun stopAudio() = runOnUiThread { QuranAudio.stop() }
@@ -414,7 +421,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setFastDay(d: String) { if (d.isEmpty() || Regex("^\\d{8}$").matches(d)) { Store.setFastDay(this@MainActivity, d); Scheduler.scheduleNext(this@MainActivity) } }
         @JavascriptInterface fun hasFull(url: String, s: Int): Boolean = QuranAudio.hasFull(this@MainActivity, url, s)
         @JavascriptInterface fun dlFull(url: String, s: Int) = runOnUiThread { QuranAudio.downloadFull(this@MainActivity, url, s) { k -> web.evaluateJavascript("window.onDlProgress&&window.onDlProgress($s,$k,100)", null) } }
-        @JavascriptInterface fun playFull(url: String, s: Int) = runOnUiThread { QuranAudio.playFull(this@MainActivity, url, s) { ok -> web.evaluateJavascript("window.onFullEnd&&window.onFullEnd($ok)", null) } }
+        @JavascriptInterface fun playFull(url: String, s: Int) = runOnUiThread { stopPreview(); runCatching { tts?.stop() }; hushOthers(); QuranAudio.playFull(this@MainActivity, url, s) { ok -> web.evaluateJavascript("window.onFullEnd&&window.onFullEnd($ok)", null) } }
         @JavascriptInterface fun downloadSurah(rec: String, s: Int, n: Int) = runOnUiThread {
             QuranAudio.downloadSurah(this@MainActivity, rec, s, n) { k -> web.evaluateJavascript("window.onDlProgress&&window.onDlProgress($s,$k,$n)", null) }
         }

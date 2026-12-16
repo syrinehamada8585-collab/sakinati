@@ -86,6 +86,16 @@ object Store {
     fun style(c: Context) = sp(c).getString("nstyle", "riche") ?: "riche"
     fun setStyle(c: Context, v: String) = sp(c).edit().putString("nstyle", v).apply()
     fun asr(c: Context) = sp(c).getInt("asr", 1)
+    /** 5.9 : la méthode, les ajustements (minutes) et l'Asr choisis dans l'appli servent aussi en arrière-plan (widget, adhan, notifications).
+     *  Avant, ils n'étaient appliqués qu'à l'ouverture de l'appli. En voyage dans un autre pays (GPS auto), on reprend la méthode officielle du pays. */
+    fun setCalc(c: Context, j: String) = runCatching { val o = org.json.JSONObject(j); val f = o.getDouble("f"); val i = o.optDouble("i", 0.0); val im = o.optInt("im", 0)
+        val a = o.getJSONArray("o"); if (f !in 5.0..25.0 || i !in 0.0..25.0 || im !in 0..180 || a.length() != 5) return@runCatching
+        val offs = (0 until 5).map { a.getInt(it).coerceIn(-60, 60) }.joinToString(",")
+        sp(c).edit().putString("calc", "$f|$i|$im|$offs").putString("calcCc", place(c).country ?: "").putInt("asr", if (o.optInt("asr", 1) == 2) 2 else 1).apply() }.isSuccess
+    fun method(c: Context, pl: Place): Method { val p = sp(c); val raw = p.getString("calc", null) ?: return Methods.forCountry(pl.country)
+        val sameCc = !p.getBoolean("locAuto", true) || (p.getString("calcCc", "") ?: "").equals(pl.country ?: "", true)
+        if (!sameCc) return Methods.forCountry(pl.country)
+        return runCatching { val x = raw.split("|"); val o = x[3].split(",").map { it.toInt() }.toIntArray(); Method("app", x[0].toDouble(), x[1].toDouble(), x[2].toInt(), o) }.getOrElse { Methods.forCountry(pl.country) } }
     fun adhanOn(c: Context) = sp(c).getBoolean("adhan", true)
     /** Son de l'adhan pour une prière précise (0..4), sinon réglage général. */
     fun endMin(c: Context) = sp(c).getInt("endmin", 20)

@@ -33,6 +33,7 @@ class AlarmReceiver : BroadcastReceiver() {
             AyahWidget.updateAll(c); if (m.getAppWidgetIds(cn).isEmpty() && android.os.Build.VERSION.SDK_INT >= 26 && m.isRequestPinAppWidgetSupported) m.requestPinAppWidget(cn, null, null) }; return }
         if (i.action == "QADA_LATER") { (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(i.getIntExtra("id", 0)); return }
         val kind0 = i.getStringExtra("kind") ?: return; val idx = i.getIntExtra("idx", 0)
+        if (kind0 == "wref" && (idx == 6 || idx == 1)) { val pr = goAsync(); MosqGps.freshPlace(c) { runCatching { Scheduler.scheduleNext(c); PrayerWidget.updateAll(c) }; runCatching { pr.finish() } } }
         val haid = Store.on(c, "haid", false) && (kind0 == "adhan" || kind0 == "before")
         if (haid && kind0 == "before") { Scheduler.scheduleNext(c); return }
         if ((kind0 == "endsoon" || kind0 == "pcheck" || kind0 == "plate" || kind0 == "iqama") && Store.prayedNow(c, idx)) { Scheduler.scheduleNext(c); return }

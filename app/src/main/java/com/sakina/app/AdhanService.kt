@@ -24,6 +24,7 @@ class AdhanService : Service() {
 
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
         if (i?.action == "STOP") { stopAll(); return START_NOT_STICKY }
+        running = true
         val title = i?.getStringExtra("title") ?: "Adhan"; val k = i?.getIntExtra("k", -1) ?: -1
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel("adhan_play") == null)
@@ -79,9 +80,11 @@ class AdhanService : Service() {
             e.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "rappel")
         }
     }
-    private fun stopAll() { runCatching { mp?.stop(); mp?.release() }; mp = null; runCatching { tts?.shutdown() }; tts = null; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+    private fun stopAll() { running = false; runCatching { mp?.stop(); mp?.release() }; mp = null; runCatching { tts?.shutdown() }; tts = null; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
 
     companion object {
+        /** 5.9 : vrai pendant qu'un adhan / rappel sonne (pour ne jamais superposer deux sons). */
+        @Volatile var running = false
         /** Son d'un rappel : nom interne (doux, cloche…, coran_*, reveil) résolu ici, jamais une adresse venue d'ailleurs. */
         fun resolveSound(c: Context, s: String): Uri? = when {
             s == "takbir" -> Store.muezzinUri(c)?.let { Uri.parse(it) } ?: resolveSound(c, Store.muezzinRaw(c)) ?: resolveSound(c, "adhan_said")

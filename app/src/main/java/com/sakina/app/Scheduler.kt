@@ -15,7 +15,7 @@ object Scheduler {
     data class Ev(val at: Long, val kind: String, val idx: Int)
 
     fun events(c: Context): List<Ev> {
-        val pl = Store.refreshLocation(c); val m = Methods.forCountry(pl.country); val list = mutableListOf<Ev>()
+        val pl = Store.refreshLocation(c); val m = Store.method(c, pl); val list = mutableListOf<Ev>()
         for (d in 0..1) {
             val day = PrayerTimes.now().apply { add(Calendar.DAY_OF_MONTH, d) }
             val t = PrayerTimes.compute(day, pl.lat, pl.lng, m, Store.asr(c))

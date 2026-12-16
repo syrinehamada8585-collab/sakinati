@@ -35,11 +35,22 @@ object Updater {
         val tmp = java.io.File(c.cacheDir, "update.part")
         get(u).inputStream.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
         if (tmp.length() < 1_000_000) return 0
-        tmp.renameTo(file(c)); Store.sp(c).edit().putInt("upd_ready", n).apply(); return n
+        // 5.9 : on vérifie le fichier avant de proposer l'installation (même appli, version plus récente), sinon on le jette.
+        val ok = runCatching { @Suppress("DEPRECATION") val pk = c.packageManager.getPackageArchiveInfo(tmp.path, 0); val cur = c.packageManager.getPackageInfo(c.packageName, 0)
+            pk != null && pk.packageName == c.packageName && (if (Build.VERSION.SDK_INT >= 28) pk.longVersionCode > cur.longVersionCode else @Suppress("DEPRECATION") (pk.versionCode > cur.versionCode)) }.getOrDefault(false)
+        if (!ok) { tmp.delete(); return 0 }
+        file(c).delete(); tmp.renameTo(file(c)); Store.sp(c).edit().putInt("upd_ready", n).apply(); return n
     }
     /** Ouvre la fenêtre d'installation d'Android (un appui sur « Installer »). */
-    fun install(c: Context): Boolean = runCatching {
+    /** 5.9 : plus de fenêtre d'installation à chaque ouverture/fermeture : au plus une fois toutes les 12 h, jamais pendant une installation en cours. */
+    fun cleanup(c: Context) { val sp = Store.sp(c); if (sp.getInt("upd_ready", 0) <= local(c)) { file(c).delete(); java.io.File(c.cacheDir, "update.part").delete(); sp.edit().remove("upd_ready").remove("upd_ask").apply() } }
+    fun install(c: Context, force: Boolean = false): Boolean = runCatching {
         val f = file(c); if (!f.exists()) return false
+        val sp = Store.sp(c); val now = System.currentTimeMillis()
+        if (!force && now - sp.getLong("upd_ask", 0) < 12 * 3600000L) return false
+        if (now - sp.getLong("upd_busy", 0) < 3 * 60000L) return false
+        sp.edit().putLong("upd_ask", now).putLong("upd_busy", now).apply()
+        runCatching { c.packageManager.packageInstaller.mySessions.forEach { s -> runCatching { c.packageManager.packageInstaller.abandonSession(s.sessionId) } } }
         if (Build.VERSION.SDK_INT >= 26 && !c.packageManager.canRequestPackageInstalls()) {
             c.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:${c.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return false }
         val pi = c.packageManager.packageInstaller
@@ -53,9 +64,15 @@ object Updater {
 
 class InstallReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        if (i.getIntExtra(PackageInstaller.EXTRA_STATUS, -99) == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+        val st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -99)
+        if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             @Suppress("DEPRECATION") val confirm = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
             runCatching { c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            return
         }
+        // 5.9 : en cas d'échec ou d'annulation, on efface le fichier : pas de boucle d'erreurs à chaque ouverture.
+        Store.sp(c).edit().remove("upd_busy").apply()
+        if (st != PackageInstaller.STATUS_SUCCESS) { Updater.file(c).delete(); Store.sp(c).edit().remove("upd_ready").apply()
+            if (st != PackageInstaller.STATUS_FAILURE_ABORTED) runCatching { android.widget.Toast.makeText(c, "Sakinati : mise à jour non installée. Réessaie depuis Réglages ▸ Version.", android.widget.Toast.LENGTH_LONG).show() } }
     }
 }

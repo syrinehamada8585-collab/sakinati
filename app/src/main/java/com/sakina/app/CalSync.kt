@@ -26,7 +26,7 @@ object CalSync {
         clear(c)
         if (!Store.on(c, "calsync", false)) return true
         val cal = calId(c) ?: return false
-        val pl = Store.refreshLocation(c); val m = Methods.forCountry(pl.country)
+        val pl = Store.refreshLocation(c); val m = Store.method(c, pl)
         val tz = TimeZone.getDefault().id
         for (d in 0 until 14) {
             val day = PrayerTimes.now().apply { add(Calendar.DAY_OF_MONTH, d) }

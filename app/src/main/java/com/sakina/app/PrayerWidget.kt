@@ -27,7 +27,7 @@ class PrayerWidget : AppWidgetProvider() {
         fun updateAll(c: Context) {
             val wm = AppWidgetManager.getInstance(c)
             val ids = wm.getAppWidgetIds(ComponentName(c, PrayerWidget::class.java))
-            val pl = Store.place(c); val m = Methods.forCountry(pl.country); val now = PrayerTimes.now()
+            val pl = Store.place(c); val m = Store.method(c, pl); val now = PrayerTimes.now()
             val P5 = listOf(0, 2, 3, 4, 5)
             var day = PrayerTimes.now(); var t = PrayerTimes.compute(day, pl.lat, pl.lng, m, Store.asr(c))
             var nx = P5.indexOfFirst { PrayerTimes.toMillis(day, t[it]) > now.timeInMillis }

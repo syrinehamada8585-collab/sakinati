@@ -30,4 +30,18 @@ object MosqGps {
             else @Suppress("DEPRECATION") lm.requestSingleUpdate(prov, { l -> fin(l) }, Looper.getMainLooper())
         } catch (e: SecurityException) { fin(null) } catch (e: Exception) { fin(null) }
     }
+
+    /** 5.9 : position fraîche en arrière-plan (si l'utilisatrice l'a permis « Toujours »), pour que les horaires suivent sans ouvrir l'appli. */
+    fun freshPlace(c: Context, done: () -> Unit) {
+        if (!canBackground(c) || !Store.sp(c).getBoolean("locAuto", true)) { done(); return }
+        val lm = c.getSystemService(LocationManager::class.java) ?: run { done(); return }
+        var fin = false; val h = Handler(Looper.getMainLooper())
+        val end: (Location?) -> Unit = { l -> if (!fin) { fin = true; Thread { runCatching { if (l != null) Store.refreshLocation(c, l) }; done() }.start() } }
+        h.postDelayed({ end(null) }, 20000)
+        try {
+            val prov = if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) LocationManager.NETWORK_PROVIDER else LocationManager.GPS_PROVIDER
+            if (Build.VERSION.SDK_INT >= 30) lm.getCurrentLocation(prov, null, c.mainExecutor) { l -> end(l) }
+            else @Suppress("DEPRECATION") lm.requestSingleUpdate(prov, { l -> end(l) }, Looper.getMainLooper())
+        } catch (e: Exception) { end(null) }
+    }
 }
