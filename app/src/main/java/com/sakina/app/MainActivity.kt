@@ -71,9 +71,9 @@ class MainActivity : Activity() {
         checkUpdate(false) }
     private fun checkUpdate(force: Boolean) {
         runCatching { Updater.cleanup(this) }
-        val sp = Store.sp(this); if (!force && System.currentTimeMillis() - sp.getLong("upd_t", 0) < 3 * 3600000L) { if (sp.getInt("upd_ready", 0) > Updater.local(this) && Updater.file(this).exists()) Updater.install(this); return }
+        val sp = Store.sp(this); if (!force && System.currentTimeMillis() - sp.getLong("upd_t", 0) < 3 * 3600000L) { val r = sp.getInt("upd_ready", 0); if (r > Updater.local(this)) runCatching { web.evaluateJavascript("window.onUpdate&&onUpdate($r)", null) }; return }
         sp.edit().putLong("upd_t", System.currentTimeMillis()).apply()
-        Thread { val n = runCatching { Updater.fetch(this) }.getOrDefault(0); runOnUiThread { runCatching { web.evaluateJavascript("window.onUpdate&&onUpdate($n)", null) }; if (n > 0) Updater.install(this, force) } }.start()
+        Thread { val n = runCatching { Updater.fetch(this) }.getOrDefault(0); runOnUiThread { runCatching { web.evaluateJavascript("window.onUpdate&&onUpdate($n)", null) }; if (n > 0 && force) Updater.openPage(this) } }.start()
     }
 
     /** À chaque ouverture : position GPS fraîche, puis l'application recalcule tout (horaires, qibla, méthode du pays). */
@@ -274,6 +274,7 @@ class MainActivity : Activity() {
             else Thread { val ok = CalSync.sync(this@MainActivity); runOnUiThread { web.evaluateJavascript("window.onCalSync&&onCalSync($ok)", null) } }.start() }
         @JavascriptInterface fun setPlaceName(n: String) { Store.setPlaceName(this@MainActivity, n.replace(Regex("[\\p{Cntrl}<>]"), "")); runCatching { PrayerWidget.updateAll(this@MainActivity) } }
         @JavascriptInterface fun checkUpd() = runOnUiThread { checkUpdate(true) }
+        @JavascriptInterface fun openUpd() = runOnUiThread { Updater.openPage(this@MainActivity) }
         @JavascriptInterface fun buildNo(): Int = Updater.local(this@MainActivity)
         @JavascriptInterface fun pickLockPhoto() = runOnUiThread { runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 43) } }
         @JavascriptInterface fun hasLockPhoto(): Boolean = LockWall.photo(this@MainActivity).exists()

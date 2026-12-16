@@ -55,7 +55,7 @@ class AlarmReceiver : BroadcastReceiver() {
             }
             return }
         if (kind0 == "upd") { val pr = goAsync(); Thread { val n = runCatching { Updater.fetch(c) }.getOrDefault(0)
-            if (n > 0) runCatching { notify(c, if (Tx.lang(c) in setOf("ar", "ur")) "⬆️ تحديث سكينتي جاهز" else "⬆️ Mise à jour Sakinati prête", if (Tx.lang(c) in setOf("ar", "ur")) "اضغط للتثبيت" else "Touche pour installer", "doux", "") }
+            if (n > 0) runCatching { notify(c, if (Tx.lang(c) in setOf("ar", "ur")) "⬆️ تحديث سكينتي جاهز" else "⬆️ Mise à jour Sakinati prête", if (Tx.lang(c) in setOf("ar", "ur")) "اضغط ثم «تحميل»" else "Touche puis « Télécharger »", "doux", "#upd") }
             Scheduler.scheduleNext(c); pr.finish() }.start(); return }
         if (kind0 == "calsync") { val pr = goAsync(); Thread { runCatching { CalSync.sync(c) }; Scheduler.scheduleNext(c); pr.finish() }.start(); return }
         if (kind0 == "lockwall") { LockWall.apply(c); Scheduler.scheduleNext(c); return }
