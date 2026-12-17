@@ -1506,7 +1506,7 @@ $('#sAsr').addEventListener('change',e=>{S.asr=+e.target.value;store.set('asr',S
 ['cLat','cLng','cTz'].forEach(id=>$('#'+id).addEventListener('change',e=>{const k={cLat:'lat',cLng:'lng',cTz:'tz'}[id],v=parseFloat(e.target.value);if(!isNaN(v)){S.cust[k]=v;store.set('cust',S.cust);header();renderPray();renderQibla()}}));
 $('#offs').addEventListener('change',e=>{const i=e.target.dataset.off;if(i==null)return;S.offs[+i]=Math.max(-30,Math.min(30,parseInt(e.target.value)||0));store.set('offs',S.offs);renderPray();try{syncCalc()}catch(err){}});
 
-androidPlace();try{$('#verTxt').textContent=AND?'Android 5.9.5':(window.sakinaDesktop?'Ordinateur 5.0.1':'Web')}catch(e){}if(AND){$('#andCard').classList.remove('hidden');$('#icsCard').classList.add('hidden')}else if(!window.claude){$('#icsCard').classList.add('hidden')}
+androidPlace();try{$('#verTxt').textContent=AND?'Android 5.9.6':(window.sakinaDesktop?'Ordinateur 5.0.1':'Web')}catch(e){}if(AND){$('#andCard').classList.remove('hidden');$('#icsCard').classList.add('hidden')}else if(!window.claude){$('#icsCard').classList.add('hidden')}
 setInterval(()=>{if(!$('#app').classList.contains('hidden')){renderPray();ramLine();if(new Date().getSeconds()===0)autoTime();if(TB.day!==todayKey()){TB.day=todayKey();TB.tot=0;renderTasbih()}}},1000);
 function qfList(){return store.get('qfast',[]).filter(x=>x&&typeof x.d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.d))}
 function renderQF(){const l=CL(),ls=qfList(),left=ls.filter(x=>!x.ok).length;
@@ -2221,10 +2221,19 @@ function renderStat(){const pr=$('#v-pray');if(!pr)return;let c=$('#statC');if(!
   h+=`<p style="margin:4px 0;line-height:1.7">${esc(X(['🌸 انتهت الدورة. الخطوة التالية: الغسل ثم الصلاة.','🌸 Règles terminées. Étape suivante : le ghusl, puis la prière.','🌸 Period over. Next step: ghusl, then prayer.']))}</p><div class="qd" style="flex-wrap:wrap"><span style="flex:1">${esc(L().gsQ)}</span><span class="qb" style="margin:0"><button data-gsdone="${esc(lastH.s)}">${esc(L().gsDone)}</button><button data-go="guide:ghusl">${esc(L().gsHow)}</button></span></div>`;
   links=[['guide:qadah','🌸 '+X(['القضاء أيام الحيض','Qada et règles','Qada & menses'])]];}
  else{
-  if(fd)h+=`<div class="qd" style="flex-wrap:wrap"><span style="flex:1"><b>${esc(((fem&&L().stFonF)||L().stFon).replace('%t',mg))}</b><br><small class="prog">${esc(L().stFdua)}</small></span><span class="qb" style="margin:0"><button data-fset="0">${esc(L().stFoff)}</button></span></div>`;
-  else h+=`<div class="qd" style="flex-wrap:wrap"><span style="flex:1">${esc((fem&&L().stFqF)||L().stFq)}</span><span class="qb" style="margin:0"><button data-fset="1">${esc((fem&&L().stFyF)||L().stFy)}</button></span></div>`;
-  if(GEN()==='m'){let mq=0;try{mq=mqCount(1)}catch(e){}h+=`<p style="margin:6px 0"><b>${esc(L().stMq.replace('%n',mq))}</b><br><small class="prog">${esc(L().stMqB)}</small></p>`;if(new Date().getDay()===5){const jd=store.get('jumG','')===todayKey();h+=`<div class="qd" style="flex-wrap:wrap"><span style="flex:1">${esc(L().stJg)}</span>${jd?'✅':`<span class="qb" style="margin:0"><button data-jumg="1">${esc(L().stJgD)}</button><button data-go="guide:ghuslm">${esc(L().gsHow)}</button></span>`}</div>`}}
-  if(fem)h+=`<p style="margin:8px 0 0;text-align:end"><button id="hdGo" class="chip" style="font-size:.9em;padding:4px 12px;border-radius:16px;border:1px dashed var(--gold);background:transparent;color:inherit">🌸 ${esc(X(['بدأت الدورة اليوم؟','Règles commencées ?','Period started?']))}</button></p>`;
+  /* 5.9.6 : questions l'une après l'autre ; la suivante n'arrive qu'après la réponse */
+  const A=Object(store.get('stA',{}))[todayKey()]||{},Xq=a=>a[li];
+  const sum=[];let q='';
+  if(fem&&A.p!=='n')q=`<div class="qd" style="flex-wrap:wrap"><span style="flex:1">🌸 ${esc(Xq(['هل أنتِ في أيام الدورة اليوم؟','As-tu tes règles aujourd\'hui ?','Are you on your period today?']))}</span><span class="qb" style="margin:0"><button id="hdGo">${esc(Xq(['نعم','Oui','Yes']))}</button><button data-stq="p">${esc(Xq(['لا','Non','No']))}</button></span></div>`;
+  else{if(fem)sum.push('🌸 '+Xq(['لستِ في أيام الدورة','Pas de règles','No period']));
+   if(fd)sum.push(((fem&&L().stFonF)||L().stFon).replace('%t',mg));
+   else if(A.f==='n')sum.push('🌙 '+Xq([fem?'لستِ صائمة اليوم':'لست صائمًا اليوم','Pas de jeûne aujourd\'hui','Not fasting today']));
+   else q=`<div class="qd" style="flex-wrap:wrap"><span style="flex:1">${esc((fem&&L().stFqF)||L().stFq)}</span><span class="qb" style="margin:0"><button data-fset="1">${esc(Xq(['نعم','Oui','Yes']))}</button><button data-stq="f">${esc(Xq(['لا','Non','No']))}</button></span></div>`;}
+  if(sum.length)h+=`<p style="margin:4px 0;line-height:1.9">${sum.map(x=>'✅ '+esc(x)).join('<br>')}</p>`;
+  if(fd&&!q)h+=`<p class="prog" style="margin:2px 0">${esc(L().stFdua)}</p>`;
+  h+=q;
+  if(sum.length)h+=`<p style="margin:4px 0 0;text-align:end"><button data-streset="1" style="background:transparent;border:0;color:var(--gold);text-decoration:underline;cursor:pointer">✏️ ${esc(Xq(['تعديل الإجابات','Modifier mes réponses','Edit answers']))}</button></p>`;
+  if(GEN()==='m'&&!q){let mq=0;try{mq=mqCount(1)}catch(e){}h+=`<p style="margin:6px 0"><b>${esc(L().stMq.replace('%n',mq))}</b><br><small class="prog">${esc(L().stMqB)}</small></p>`;if(new Date().getDay()===5){const jd=store.get('jumG','')===todayKey();h+=`<div class="qd" style="flex-wrap:wrap"><span style="flex:1">${esc(L().stJg)}</span>${jd?'✅':`<span class="qb" style="margin:0"><button data-jumg="1">${esc(L().stJgD)}</button><button data-go="guide:ghuslm">${esc(L().gsHow)}</button></span>`}</div>`}}
   links=[['guide:wudu',jt('wudu')],[fem?'guide:ghusl':'guide:ghuslm',jt('ghusl')]];}
  const more=[...links.map(x=>`<button data-go="${esc(x[0])}">${esc(x[1])}</button>`),`<button data-bkopen="1">${esc(L().bkBtn)}</button>`,`<button data-jrop="1">${esc(jt('open'))}</button>`,`<button data-pdopen="1">${esc(L().pdBtn)}</button>`];
  h+=`<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--gold)">🔗 ${esc(X(['روابط سريعة','Raccourcis','Shortcuts']))}</summary><span class="qb" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${more.join('')}</span></details>`;
@@ -2554,6 +2563,33 @@ setTimeout(homeOrg,300);setTimeout(homeOrg,1500);
 function fastEveUI(){const b=$('#nFastEve');if(!b)return;try{b.checked=AND&&AND.isOn?!!AND.isOn('fasteve',true):store.get('fasteve',true)}catch(e){b.checked=true}const l=$('#nFastEveL');if(l)l.textContent=({ar:'🌙 تذكير ليلة الصيام المستحب (الاثنين، الخميس، الأيام البيض، عرفة، عاشوراء) والسحور في رمضان',en:'🌙 Eve of recommended fasts (Mon, Thu, white days, Arafah, Ashura) + suhur in Ramadan',fr:'🌙 Veille des jeûnes recommandés (lundi, jeudi, jours blancs, Arafat, Achoura) + suhur en Ramadan'})[CL()]||''}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='nFastEve'){store.set('fasteve',e.target.checked);try{AND.setOn('fasteve',e.target.checked)}catch(err){}}});
 document.addEventListener('click',()=>setTimeout(fastEveUI,300));setTimeout(fastEveUI,1500);
+
+document.addEventListener('click',e=>{const q=e.target.closest('[data-stq]');if(q){const o=Object(store.get('stA',{})),k=todayKey();o[k]=Object.assign({},o[k],{[q.dataset.stq]:'n'});Object.keys(o).filter(x=>x!==k).slice(0,-10).forEach(x=>delete o[x]);store.set('stA',o);renderStat();return}
+ if(e.target.closest('[data-streset]')){const o=Object(store.get('stA',{}));delete o[todayKey()];store.set('stA',o);try{if(store.get('fastDay','')===fdKey()){const f=document.createElement('button');f.dataset.fset='0';document.body.appendChild(f);f.click();f.remove()}}catch(err){}renderStat()}});
+
+/* 5.9.6 : ❤️ « J'aime » sur le hadith du jour, le verset du jour et les Noms d'Allah → ajouté aux favoris (onglet Douas ▸ ⭐ Favoris) */
+function loveList(){const a=store.get('love',[]);return Array.isArray(a)?a:[]}
+function loveHas(id){return loveList().some(x=>x.id===id)}
+function loveBtn(id){const on=loveHas(id);return `<button class="loveB" data-love="${esc(id)}" aria-pressed="${on}" title="❤️" style="background:transparent;border:0;font-size:22px;cursor:pointer;padding:2px 6px">${on?'❤️':'🤍'}</button>`}
+function loveItem(id){if(id==='h:'||id==='v:')return null;const [t,k]=[id.slice(0,1),id.slice(2)];
+ if(t==='h'){const v=HADITH[+k];return v&&{id,ar:v[0],sub:CL()==='ar'?'':(CL()==='en'?v[2]:v[1]),src:srcL(v[3]),ic:'📜'}}
+ if(t==='v'){const v=VERSES.find(x=>x[3]===k);return v&&{id,ar:v[0],sub:CL()==='ar'?'':(CL()==='en'?v[2]:v[1]),src:(CL()==='ar'?'القرآن ':'Coran ')+v[3],ic:'📖'}}
+ if(t==='n'){const v=NAMES[+k];return v&&{id,ar:v[0],sub:CL()==='ar'?'':v[1]+' · '+(CL()==='en'?v[3]:v[2]),src:'',ic:'✨'}}return null}
+function loveDecor(){try{
+ const hi=Math.floor((new Date()-new Date(new Date().getFullYear(),0,0))/864e5)%HADITH.length;
+ [['#hSrc','h:'+hi],['#vSrc','v:'+(((($('#vSrc')||{}).textContent||'').match(/\d{1,3}:\d{1,3}/)||[''])[0])]].forEach(([sel,id])=>{const e=$(sel);if(!e||id.endsWith(':'))return;let b=e.parentElement.querySelector('.loveB');const html=loveBtn(id);if(b)b.outerHTML=html;else e.insertAdjacentHTML('afterend',`<div style="text-align:end">${html}</div>`)});
+ document.querySelectorAll('.nm99 [data-nmi]').forEach(c=>{const id='n:'+c.dataset.nmi;let b=c.querySelector('.loveB');if(b){b.textContent=loveHas(id)?'❤️':'🤍';return}c.style.position='relative';c.insertAdjacentHTML('beforeend',loveBtn(id).replace('style="','style="position:absolute;top:2px;inset-inline-end:2px;font-size:16px;'))});
+ if(S.tab==='dua'&&S.cat==='fav'){const L0=loveList().map(x=>loveItem(x.id)).filter(Boolean);let box=$('#loveBox');if(!L0.length){box&&box.remove();return}
+  const ttl=({ar:'❤️ ما أحببتُه',fr:'❤️ Ce que j\'ai aimé',en:'❤️ Things I loved'})[CL()];
+  const html=`<div class="card" id="loveBox" style="margin:8px 0"><h3>${ttl}</h3>${L0.map(x=>`<div style="border-top:1px solid var(--line,#2a3a33);padding:8px 0"><div class="ar" style="font-size:20px;line-height:1.9">${x.ic} ${esc(x.ar)}</div>${x.sub?`<div class="prog">${esc(x.sub)}</div>`:''}${x.src?`<small class="prog">📚 ${esc(x.src)}</small>`:''}<div style="text-align:end">${loveBtn(x.id)}</div></div>`).join('')}</div>`;
+  if(box)box.outerHTML=html;else $('#duas').insertAdjacentHTML('afterbegin',html)}
+}catch(e){__err(e,'love')}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-love]');if(b){e.preventDefault();e.stopPropagation();const id=b.dataset.love;let a=loveList();a=a.some(x=>x.id===id)?a.filter(x=>x.id!==id):[...a,{id,d:todayKey()}];store.set('love',a);
+ try{toastMsg(a.some(x=>x.id===id)?({ar:'❤️ أُضيف إلى المفضلة',fr:'❤️ Ajouté aux favoris',en:'❤️ Added to favourites'})[CL()]:({ar:'أُزيل من المفضلة',fr:'Retiré des favoris',en:'Removed'})[CL()])}catch(err){}loveDecor();return}
+ setTimeout(loveDecor,350)},true);
+setTimeout(loveDecor,1200);
+try{const _rn=renderNames;renderNames=function(){const r=_rn.apply(this,arguments);try{loveDecor()}catch(e){}return r}}catch(e){}
+try{const _rd=renderDuas;renderDuas=function(){const r=_rd.apply(this,arguments);try{loveDecor()}catch(e){}return r}}catch(e){}
 
 }
 </script>
