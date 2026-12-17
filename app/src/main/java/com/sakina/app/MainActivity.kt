@@ -155,7 +155,7 @@ class MainActivity : Activity() {
                     name = name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").take(80).let { if (it.lowercase().endsWith(".pdf")) it else "$it.pdf" }
                     val d = java.io.File(filesDir, "pdf").apply { mkdirs() }
                     contentResolver.openInputStream(u)?.use { i -> java.io.File(d, name).outputStream().use { o -> i.copyTo(o) } }
-                    runOnUiThread { web.evaluateJavascript("window.onPdfAdded&&onPdfAdded()", null) }
+                    runOnUiThread { web.evaluateJavascript("window.onPdfAdded&&onPdfAdded(" + org.json.JSONObject.quote(name) + ")", null) }
                 }
             }.start()
             return
