@@ -203,7 +203,7 @@ class MainActivity : Activity() {
                 out.put(org.json.JSONObject().put("t", o.getLong("t")).put("title", o.getString("title").take(80)).put("body", o.getString("body").take(160))) } }
             Store.setOccasions(this@MainActivity, out.toString()); Scheduler.scheduleNext(this@MainActivity)
         }
-        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid" || k == "lockwall" || k == "dhikr" || k == "sadaqa" || k == "endsoon" || k == "pcheck" || k == "ongoing" || k == "badk" || k == "nafl") { Store.setOn(this@MainActivity, k, v); if (k == "haid") { val e = Store.sp(this@MainActivity).edit(); if (v) { if (!Store.sp(this@MainActivity).contains("haid_s")) e.putLong("haid_s", System.currentTimeMillis()) } else e.remove("haid_s"); e.apply() }; Scheduler.scheduleNext(this@MainActivity) } }
+        @JavascriptInterface fun setOn(k: String, v: Boolean) { if (k == "eau" || k == "tasbih" || k == "voice" || k == "haid" || k == "lockwall" || k == "dhikr" || k == "sadaqa" || k == "endsoon" || k == "pcheck" || k == "ongoing" || k == "badk" || k == "nafl" || k == "fasteve") { Store.setOn(this@MainActivity, k, v); if (k == "haid") { val e = Store.sp(this@MainActivity).edit(); if (v) { if (!Store.sp(this@MainActivity).contains("haid_s")) e.putLong("haid_s", System.currentTimeMillis()) } else e.remove("haid_s"); e.apply() }; Scheduler.scheduleNext(this@MainActivity) } }
         /** État des réglages qui empêchent les notifications d'arriver (toutes versions d'Android, Samsung compris). */
         @JavascriptInterface fun notifStatus(): String {
             val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
@@ -408,6 +408,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setExactAudio(on: Boolean) { QuranAudio.exact = on }
         /** Recherche à la voix : reconnaissance vocale du téléphone (Google), le texte revient dans le champ. */
         @JavascriptInterface fun listen(lang: String): Boolean = runCatching {
+            // 5.9.5 : micro → on coupe d'abord tous les sons de l'appli (Coran, voix, adhan).
+            runOnUiThread { runCatching { QuranAudio.stop() }; runCatching { tts?.stop() }; runCatching { stopPreview() }; runCatching { hushOthers() } }
             val loc = when (lang) { "fr" -> "fr-FR"; "en" -> "en-US"; else -> "ar-TN" }
             val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, loc).putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)

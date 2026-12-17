@@ -56,6 +56,10 @@ object Scheduler {
             if (Store.on(c, "dhikr", true)) for ((k, hh) in listOf(11.25, 18.75).withIndex()) list += Ev(PrayerTimes.toMillis(day, hh), "dhikr", day.get(Calendar.DAY_OF_YEAR) * 2 + k)
             if (Store.gender(c).isNotEmpty() && day.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY && !(Store.gender(c) == "f" && Store.on(c, "haid", false))) list += Ev(PrayerTimes.toMillis(day, 9.0), "jum", day.get(Calendar.WEEK_OF_YEAR))
             if (Store.on(c, "sadaqa", true) && day.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) list += Ev(PrayerTimes.toMillis(day, 10.5), "sadaqa", day.get(Calendar.WEEK_OF_YEAR))
+            // 5.9.5 : veille d'un jeûne recommandé (le soir, après l'Isha) et suhur en Ramadan. Pas pendant les règles.
+            if (Store.on(c, "fasteve", true) && !haid) { val tm = (day.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, 1) }
+                if (Enc.fastReason(tm) != null) list += Ev(PrayerTimes.toMillis(day, maxOf(t[5] + 0.5, 20.75)), "fastEve", tm.get(Calendar.DAY_OF_YEAR))
+                if (Enc.isRamadan(day)) list += Ev(PrayerTimes.toMillis(day, t[0]) - 45 * 60000, "suhoor", day.get(Calendar.DAY_OF_YEAR)) }
             list += Ev(PrayerTimes.toMillis(day, 10.0), "dua", day.get(Calendar.DAY_OF_YEAR) * 2)
             list += Ev(PrayerTimes.toMillis(day, 21.5), "dua", day.get(Calendar.DAY_OF_YEAR) * 2 + 1)
         }

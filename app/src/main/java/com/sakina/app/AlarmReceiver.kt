@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
+import java.util.Calendar
 import android.content.Intent
 import android.app.Notification
 
@@ -65,8 +66,10 @@ class AlarmReceiver : BroadcastReceiver() {
         val fr = Store.NAMES_FR.getOrElse(idx) { "" }; val ar = Store.NAMES_AR.getOrElse(idx) { "" }
         val pn = Tx.prayer(c, idx); fun t(k: String, d: String) = Tx.t(c, k) ?: d
         val (title, text, ch) = when (kind) {
-            "before" -> Triple("🕌 " + t("before", "%p dans 15 min").replace("%p", pn), ar, "doux")
-            "adhan" -> Triple("اللَّهُ أَكْبَرُ · $pn", t("now", "C'est l'heure de la prière") + " · $ar", "adhan")
+            "before" -> Triple("🕌 " + t("before", "%p dans 15 min").replace("%p", pn), Enc.before(c, idx), "doux")
+            "adhan" -> Triple("اللَّهُ أَكْبَرُ · $pn", t("now", "C'est l'heure de la prière") + " · $ar\n" + Enc.adhan(c, idx), "adhan")
+            "fastEve" -> { val tm = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 1) }; val w = Enc.fastReason(tm) ?: "mon"; val (a1, b1) = Enc.fastEve(c, w); Triple(a1, b1, "doux") }
+            "suhoor" -> { val (a1, b1) = Enc.suhoor(c); Triple(a1, b1, "doux") }
             "endsoon" -> { val p2 = Tx.prayer(c, listOf(0, 2, 3, 4, 5).getOrElse(idx) { 0 }); Triple(t("endT", "⏳ %p se termine dans 20 min").replace("%p", p2).replace("20", Store.endMin(c).toString()), t("endB", "Tu n'as pas encore coché %p : prie-la maintenant, à l'heure. 🤍").replace("%p", p2), "doux") }
             "adhkarM" -> Triple(t("adM", "☀️ Adhkar du matin"), t("heart", "5 minutes pour votre cœur"), "doux")
             "adhkarE" -> Triple(t("adE", "🌙 Adhkar du soir"), t("heart", "5 minutes pour votre cœur"), "doux")
@@ -96,7 +99,7 @@ class AlarmReceiver : BroadcastReceiver() {
             "qada" -> Triple(t("qada", "🌙 Jeûne à rattraper : %n jour(s)").replace("%n", Store.qadaLeft(c).toString()), (Tx.t(c, "qadaB2") ?: QADA[Math.floorMod(idx, QADA.size)]) + (Store.ramadanDays(c).let { if (it in 1..400) "\n" + t("ram", "Ramadan dans %n jours.").replace("%n", it.toString()) else "" }), "doux")
             else -> Triple(t("quran", "📖 Coran : votre page du jour"), t("khatma", "Continuez votre khatma"), "doux")
         }
-        val typ = when (kind) { "eau" -> "eau"; "tasbih", "dhikr" -> "tasbih"; "qada", "qadaP" -> "qada"; "haid", "haidChk", "iftar", "duha", "witr", "sadaqa" -> "dua"; else -> null }
+        val typ = when (kind) { "eau" -> "eau"; "tasbih", "dhikr" -> "tasbih"; "qada", "qadaP" -> "qada"; "haid", "haidChk", "iftar", "duha", "witr", "sadaqa", "fastEve", "suhoor" -> "dua"; else -> null }
         val say = if (!Store.on(c, "voice", true)) null else when (kind) {
             "before" -> "بقيت ربع ساعة على صلاة $ar، استعدّ بالوضوء"
             "adhkarM" -> "حان وقت أذكار الصباح، خمس دقائق لقلبك"
