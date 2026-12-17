@@ -49,6 +49,9 @@ object Store {
                 }
                 p.edit().putFloat("lat", loc.latitude.toFloat()).putFloat("lng", loc.longitude.toFloat())
                     .putString("cc", cc).putString("city", city).apply()
+                // 5.9.10 : si on s'est déplacé de plus de 1,5 km depuis que le nom du lieu a été donné, on n'affiche plus l'ancien nom
+                runCatching { val pl = p.getFloat("plLat", 0f); val pn = p.getFloat("plLng", 0f); val r = FloatArray(1)
+                    if (p.contains("plName")) { if (pl == 0f) p.edit().remove("plName").apply() else { android.location.Location.distanceBetween(pl.toDouble(), pn.toDouble(), loc.latitude, loc.longitude, r); if (r[0] > 1500f) p.edit().remove("plName").apply() } } }
             }
         } catch (_: Exception) { }
         return Place(p.getFloat("lat", 36.8065f).toDouble(), p.getFloat("lng", 10.1815f).toDouble(), p.getString("cc", "TN"), p.getString("city", "Tunis") ?: "Tunis")
@@ -133,7 +136,7 @@ object Store {
     fun mosqLog(c: Context) = sp(c).getString("mqlog", "{}") ?: "{}"
     fun setMqFlag(c: Context, k: String, v: Boolean) = sp(c).edit().putBoolean("mqf_$k", v).apply()
     fun mqFlag(c: Context, k: String) = sp(c).getBoolean("mqf_$k", false)
-    fun setPlaceName(c: Context, n: String) = sp(c).edit().putString("plName", n.take(60)).apply()
+    fun setPlaceName(c: Context, n: String) { val p = sp(c); p.edit().putString("plName", n.take(60)).putFloat("plLat", p.getFloat("lat", 0f)).putFloat("plLng", p.getFloat("lng", 0f)).apply() }
     fun placeName(c: Context, def: String) = sp(c).getString("plName", null)?.takeIf { it.isNotBlank() } ?: def
     fun iqName(c: Context) = sp(c).getString("iqName", "") ?: ""
     fun iqMin(c: Context, j: Int): Int = runCatching { org.json.JSONArray(sp(c).getString("iqMin", "[]")).optInt(j, 0) }.getOrDefault(0).coerceIn(0, 90)

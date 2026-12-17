@@ -138,7 +138,7 @@ class MainActivity : Activity() {
     }
     override fun onRequestPermissionsResult(r: Int, p: Array<out String>, g: IntArray) { Scheduler.scheduleNext(this)
         if (r == 51 && g.isNotEmpty() && g[0] == PackageManager.PERMISSION_GRANTED && Build.VERSION.SDK_INT >= 29) requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 52)
-        if (r == 51 || r == 52) web.evaluateJavascript("window.onMqGps&&onMqGps()", null)
+        if (r == 51 || r == 52) { web.evaluateJavascript("window.onMqGps&&onMqGps();window.onBgLoc&&onBgLoc()", null); freshLocation() }
         if (r == 53) Thread { val ok = CalSync.sync(this); runOnUiThread { web.evaluateJavascript("window.onCalSync&&onCalSync($ok)", null) } }.start() }
 
     /** Choisir le son de l'adhan (un fichier adhan téléchargé ou une sonnerie du téléphone). */
@@ -225,6 +225,10 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setLang(l: String) { val ch = Store.lang(this@MainActivity) != l; Store.setLang(this@MainActivity, l); if (ch) runOnUiThread { freshLocation() } }
         @JavascriptInterface fun setCalc(j: String) { val old = Store.sp(this@MainActivity).getString("calc", "") + Store.asr(this@MainActivity); if (Store.setCalc(this@MainActivity, j.take(300)) && old != Store.sp(this@MainActivity).getString("calc", "") + Store.asr(this@MainActivity)) runOnUiThread { Scheduler.scheduleNext(this@MainActivity); runCatching { PrayerWidget.updateAll(this@MainActivity) }; runCatching { if (Store.on(this@MainActivity, "lockwall", true)) LockWall.apply(this@MainActivity) } } }
         @JavascriptInterface fun refreshLocation() { runOnUiThread { freshLocation() } }
+        @JavascriptInterface fun bgLoc(): Boolean = MosqGps.canBackground(this@MainActivity)
+        @JavascriptInterface fun askBgLoc() = runOnUiThread {
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 51)
+            else if (Build.VERSION.SDK_INT >= 29) requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 52) }
         @JavascriptInterface fun setAlarmMode(v: Boolean) = Store.setAlarmMode(this@MainActivity, v)
         @JavascriptInterface fun getAlarmMode(): Boolean = Store.alarmMode(this@MainActivity)
         @JavascriptInterface fun setSpeed(v: Float) { QuranAudio.speed = v.coerceIn(0.5f, 1.5f) }
