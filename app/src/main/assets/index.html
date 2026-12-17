@@ -1506,7 +1506,7 @@ $('#sAsr').addEventListener('change',e=>{S.asr=+e.target.value;store.set('asr',S
 ['cLat','cLng','cTz'].forEach(id=>$('#'+id).addEventListener('change',e=>{const k={cLat:'lat',cLng:'lng',cTz:'tz'}[id],v=parseFloat(e.target.value);if(!isNaN(v)){S.cust[k]=v;store.set('cust',S.cust);header();renderPray();renderQibla()}}));
 $('#offs').addEventListener('change',e=>{const i=e.target.dataset.off;if(i==null)return;S.offs[+i]=Math.max(-30,Math.min(30,parseInt(e.target.value)||0));store.set('offs',S.offs);renderPray();try{syncCalc()}catch(err){}});
 
-androidPlace();try{$('#verTxt').textContent=AND?'Android 5.9.7':(window.sakinaDesktop?'Ordinateur 5.0.1':'Web')}catch(e){}if(AND){$('#andCard').classList.remove('hidden');$('#icsCard').classList.add('hidden')}else if(!window.claude){$('#icsCard').classList.add('hidden')}
+androidPlace();try{$('#verTxt').textContent=AND?'Android 5.9.8':(window.sakinaDesktop?'Ordinateur 5.0.1':'Web')}catch(e){}if(AND){$('#andCard').classList.remove('hidden');$('#icsCard').classList.add('hidden')}else if(!window.claude){$('#icsCard').classList.add('hidden')}
 setInterval(()=>{if(!$('#app').classList.contains('hidden')){renderPray();ramLine();if(new Date().getSeconds()===0)autoTime();if(TB.day!==todayKey()){TB.day=todayKey();TB.tot=0;renderTasbih()}}},1000);
 function qfList(){return store.get('qfast',[]).filter(x=>x&&typeof x.d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.d))}
 function renderQF(){const l=CL(),ls=qfList(),left=ls.filter(x=>!x.ok).length;
@@ -2212,7 +2212,10 @@ function renderStat(){const pr=$('#v-pray');if(!pr)return;let c=$('#statC');if(!
  const H=store.get('haidH',[]),lastH=H[H.length-1],gsd=store.get('gsDone',{});
  const gsPend=fem&&!on&&lastH&&lastH.s&&!gsd[lastH.s]&&(dfK2D(todayKey())-dfK2D(lastH.s))/864e5<(+lastH.n||7)+3;
  let h=`<h3><span>${esc(L().stT)}</span></h3>`,links=[];
- if(on){const x=store.get('haid',null),n=x&&x.s?Math.max(1,Math.round((dfK2D(todayKey())-dfK2D(x.s))/864e5)+1):1;
+ /* 5.9.8 : on commence TOUJOURS par la question des règles ; la suite dépend de la réponse */
+ const A0=Object(store.get('stA',{}))[todayKey()]||{},XX=a=>a[li];
+ if(fem&&!A0.p){h+=`<div class="qd" style="flex-wrap:wrap"><span style="flex:1">🌸 ${esc(on?XX(['هل ما زلتِ في أيام الدورة؟','As-tu encore tes règles ?','Still on your period?']):XX(['هل أنتِ في أيام الدورة اليوم؟','As-tu tes règles aujourd\'hui ?','Are you on your period today?']))}</span><span class="qb" style="margin:0">${on?`<button data-sta="y">${esc(XX(['نعم','Oui','Yes']))}</button><button id="hdEnd" data-sta="n">${esc(XX(['لا، انتهت','Non, c\'est fini','No, it ended']))}</button>`:`<button id="hdGo" data-sta="y">${esc(XX(['نعم','Oui','Yes']))}</button><button data-sta="n">${esc(XX(['لا','Non','No']))}</button>`}</span></div>`;links=[['guide:qadah','🌸 '+XX(['القضاء أيام الحيض','Qada et règles','Qada & menses'])]]}
+ else if(on){const x=store.get('haid',null),n=x&&x.s?Math.max(1,Math.round((dfK2D(todayKey())-dfK2D(x.s))/864e5)+1):1;
   h+=`<p style="margin:4px 0"><b>${esc(L().stHon.replace('%n',n))}</b></p><p class="prog" style="margin:4px 0;line-height:1.7">${esc(L().stHtxt)}</p><p style="margin:4px 0">${esc(L().stDo)}</p>`;
   if(fd)h+=`<p class="prog" style="margin:4px 0">🌙 ${esc(L().stFno)}</p>`;
   h+=`<span class="qb"><button id="hdEnd">${esc(L().stHend)}</button><button data-go="guide:qadah">🌸 ${esc(X(['ماذا أفعل في هذه الأيام؟','Que faire pendant ces jours ?','What to do during these days?']))}</button></span>`;
@@ -2224,7 +2227,7 @@ function renderStat(){const pr=$('#v-pray');if(!pr)return;let c=$('#statC');if(!
   /* 5.9.6 : questions l'une après l'autre ; la suivante n'arrive qu'après la réponse */
   const A=Object(store.get('stA',{}))[todayKey()]||{},Xq=a=>a[li];
   const sum=[];let q='';
-  if(fem&&A.p!=='n')q=`<div class="qd" style="flex-wrap:wrap"><span style="flex:1">🌸 ${esc(Xq(['هل أنتِ في أيام الدورة اليوم؟','As-tu tes règles aujourd\'hui ?','Are you on your period today?']))}</span><span class="qb" style="margin:0"><button id="hdGo">${esc(Xq(['نعم','Oui','Yes']))}</button><button data-stq="p">${esc(Xq(['لا','Non','No']))}</button></span></div>`;
+  if(false)q=`<div class="qd" style="flex-wrap:wrap"><span style="flex:1">🌸 ${esc(Xq(['هل أنتِ في أيام الدورة اليوم؟','As-tu tes règles aujourd\'hui ?','Are you on your period today?']))}</span><span class="qb" style="margin:0"><button id="hdGo">${esc(Xq(['نعم','Oui','Yes']))}</button><button data-stq="p">${esc(Xq(['لا','Non','No']))}</button></span></div>`;
   else{if(fem)sum.push('🌸 '+Xq(['لستِ في أيام الدورة','Pas de règles','No period']));
    if(fd)sum.push(((fem&&L().stFonF)||L().stFon).replace('%t',mg));
    else if(A.f==='n')sum.push('🌙 '+Xq([fem?'لستِ صائمة اليوم':'لست صائمًا اليوم','Pas de jeûne aujourd\'hui','Not fasting today']));
@@ -2498,7 +2501,7 @@ function goX59(g){
  if(g==='qada')return prog('#qada')&&true;
  if(g==='qfast')return prog('#qfC');
  if(g==='occ')return prog('#occC');
- if(g==='mosq'){S.tab='pray';S.sub=null;store.set('tab','pray');renderTabs();try{HGC='s';homeOrg()}catch(e){}setTimeout(()=>{const m=$('#mosqC');if(m){m.classList.remove('colC');try{goTo(m)}catch(e){m.scrollIntoView()}}},300);return true}
+ if(g==='mosq'){S.tab='set';store.set('tab','set');try{openSub('v-set')}catch(e){}setTimeout(()=>{try{mosqToSet()}catch(e){}const m=$('#mosqC');if(m){m.classList.remove('colC');m.scrollIntoView({block:'start'})}},300);return true}
  if(g==='home'){S.tab='home';S.sub=null;store.set('tab','home');renderTabs();window.scrollTo(0,0);return true}
  if(g==='guide:ghusl'&&GEN()==='m')return goX('guide:ghuslm');
  if(g==='guide:ghuslm'&&GEN()==='f')return goX('guide:ghusl');
@@ -2536,7 +2539,7 @@ function sayAr(t){try{hushAllSound()}catch(e){}try{if(AND&&AND.speakLang){AND.sp
 document.addEventListener('click',e=>{if(e.target.closest('[data-micfor]'))hushAllSound()},true);
 
 /* 5.9.5 : page d'accueil organisée en 3 onglets (comme Coran et Douas) + filtre pendant les règles */
-const HG={p:['hero','statC','times','nflC','methodNote'],d:['today','rcC','goal','adq','tipC','verse','tipW'],s:['salX','sunC','ajr_pray','ajr_jum','mosqC']};
+const HG={p:['hero','statC','times','nflC','methodNote'],d:['today','rcC','goal','adq','tipC','verse','tipW'],s:['salX','sunC','ajr_pray','ajr_jum']};
 const HG_HAID=['nflC','salX','sunC','ajr_pray','mosqC','tipW','goal'];
 let HGC='p';
 function hgOf(el){for(const[g,ids]of Object.entries(HG)){if(ids.includes(el.id)||(el.classList&&ids.some(c=>el.classList.contains(c))))return g}return null}
@@ -2615,6 +2618,13 @@ function moreSimple(){const h=$('#hub');if(!h)return;const ar=CL()==='ar',en=CL(
 try{const st=document.createElement('style');st.textContent='#hub.moreL a{display:flex!important;flex-direction:row!important;align-items:center;min-height:0!important;height:auto!important;padding:13px 14px!important;border-radius:0!important;border:0!important;border-bottom:1px solid var(--line,#2a3a33)!important;background:transparent!important;text-align:start!important;font-size:16px!important;gap:12px}#hub.moreL a:last-child{border-bottom:0!important}#hub.moreL a span:first-child{font-size:22px!important;margin:0!important}';document.head.appendChild(st)}catch(e){}
 try{const _rh2=renderHub;renderHub=function(){try{_rh2.apply(this,arguments)}catch(e){}try{moreSimple()}catch(e){__err(e,'more')}}}catch(e){}
 setTimeout(()=>{try{moreSimple()}catch(e){}},800);
+
+/* 5.9.8 : mémoriser la réponse à la question des règles (avant les gestionnaires existants) */
+document.addEventListener('click',e=>{const b=e.target.closest('#statC [data-sta]');if(!b)return;const o=Object(store.get('stA',{})),k=todayKey();o[k]=Object.assign({},o[k],{p:b.dataset.sta});store.set('stA',o);setTimeout(()=>{try{renderStat()}catch(err){}},0)},true);
+
+/* 5.9.8 : « مساجدي » est un réglage : la carte va en tête de « الإعدادات », plus dans la page Prière */
+function mosqToSet(){const m=$('#mosqC'),v=$('#v-set');if(!m||!v||m.parentElement===v)return;v.insertBefore(m,v.firstChild);m.classList.remove('hgHide')}
+setTimeout(()=>{try{mosqToSet()}catch(e){}},700);document.addEventListener('click',()=>setTimeout(()=>{try{mosqToSet()}catch(e){}},400));
 
 }
 </script>
