@@ -44,5 +44,12 @@ jobs:
         with:
           tag_name: v1.${{ github.run_number }}
           name: Sakinati v1.${{ github.run_number }}
-          body: "Touchez Sakinati.apk pour télécharger, puis Installer."
+          make_latest: true
+          body: |
+            📱 **Android** : touchez **Sakinati.apk** en bas de cette page, puis Installer.
+            Lien direct à envoyer sur WhatsApp : https://github.com/${{ github.repository }}/releases/download/v1.${{ github.run_number }}/Sakinati.apk
+
+            🍎 **iPhone / iPad** : ouvrez ce lien dans **Safari** → bouton Partager → « Sur l'écran d'accueil » :
+            https://syrinehamada8585-collab.github.io/sakinati/
+            (Sur iPhone, l'adhan ne sonne pas quand l'appli est fermée : c'est une limite d'Apple pour les applis web.)
           files: Sakinati.apk

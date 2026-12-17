@@ -57,4 +57,5 @@ jobs:
             Mac : Sakinati-Mac-….dmg (clic droit → Ouvrir la première fois).
             Linux : Sakinati-Linux-….AppImage ou .deb.
             Android : voir la dernière version v1.x (Sakinati.apk).
+          make_latest: false
           files: out/*

@@ -27,12 +27,14 @@ object Updater {
      *  Elle regarde seulement s'il existe une version plus récente et le signale. */
     fun fetch(c: Context): Int {
         val loc = local(c); if (loc <= 0) return 0
-        val (n, _) = latest() ?: return 0
+        val (n, url) = latest() ?: return 0
         if (n <= loc) return 0
-        Store.sp(c).edit().putInt("upd_ready", n).apply(); return n
+        Store.sp(c).edit().putInt("upd_ready", n).putString("upd_url", url).apply(); return n
     }
     /** Anciens fichiers de mise à jour : on les efface. */
     fun cleanup(c: Context) { file(c).delete(); java.io.File(c.cacheDir, "update.part").delete(); val sp = Store.sp(c); if (sp.getInt("upd_ready", 0) <= local(c)) sp.edit().remove("upd_ready").apply() }
     /** Ouvre la page de téléchargement (seulement quand l'utilisatrice touche le bouton). */
-    fun openPage(c: Context) = runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PAGE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+    /** 5.9.3 : ouvre directement le fichier Sakinati.apk de la nouvelle version (plus la page générale). */
+    fun openPage(c: Context) = runCatching { val u = Store.sp(c).getString("upd_url", null)?.takeIf { it.startsWith(DL) } ?: PAGE
+        c.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 }
