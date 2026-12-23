@@ -47,8 +47,10 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION") run { web.settings.allowFileAccessFromFileURLs = true }
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, u: String): Boolean {
-                if (u.startsWith("http")) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))); return true }
-                return false
+                // 5.9.13 sécurité : seule la page interne reste dans l'appli (le pont SakinaAndroid n'est jamais exposé à une autre page)
+                if (u.startsWith("file:///android_asset/")) return false
+                if (u.startsWith("https://") || u.startsWith("http://")) runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) }
+                return true
             }
         }
         web.webChromeClient = object : WebChromeClient() {
@@ -60,12 +62,15 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Bridge(), "SakinaAndroid")
         setContentView(web)
-        web.loadUrl("file:///android_asset/index.html" + (intent.getStringExtra("hash") ?: ""))
+        web.loadUrl("file:///android_asset/index.html" + safeHash(intent.getStringExtra("hash")))
         askPermissions()
     }
 
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("hash")?.takeIf { it.isNotEmpty() }?.let { web.loadUrl("file:///android_asset/index.html$it") } }
-    override fun onPause() { super.onPause(); stopPreview() }
+    /** 5.9.13 sécurité : n'accepte qu'un « #lien » simple venant d'une notification/widget */
+    private fun safeHash(h: String?): String = h?.takeIf { Regex("^#[A-Za-z0-9_:.-]{1,40}$").matches(it) } ?: ""
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); safeHash(i.getStringExtra("hash")).takeIf { it.isNotEmpty() }?.let { web.loadUrl("file:///android_asset/index.html$it") } }
+    override fun onPause() { super.onPause(); stopPreview(); // 5.9.13 : on quitte l'appli → plus aucun son de l'appli (l'adhan programmé, lui, continue)
+        runCatching { tts?.stop() }; runCatching { QuranAudio.stop() }; runCatching { web.evaluateJavascript("window.hushWeb&&hushWeb();try{hushAllSound()}catch(e){}", null) } }
     override fun onResume() { super.onResume(); Scheduler.scheduleNext(this); freshLocation(); QuranAudio.prefetchClips(this)
         runCatching { PrayerWidget.updateAll(this) }; AyahWidget.updateAll(this); runCatching { if (Store.on(this, "lockwall", true)) LockWall.apply(this) }
         checkUpdate(false) }

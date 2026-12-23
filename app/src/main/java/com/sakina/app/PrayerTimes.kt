@@ -8,7 +8,7 @@ import kotlin.math.*
 data class Method(val name: String, val fajr: Double, val isha: Double, val ishaMin: Int = 0, val offsets: IntArray = IntArray(5))
 
 object Methods {
-    val TN = Method("Tunisie", 18.0, 18.0, offsets = intArrayOf(1, 1, 1, 5, 1))
+    val TN = Method("Tunisie", 18.0, 18.0, offsets = intArrayOf(0, 0, 0, 0, 0))
     val DZ = Method("Algérie", 18.0, 17.0, offsets = intArrayOf(0, 0, 0, 3, 0))
     val MA = Method("Maroc", 19.0, 17.0, offsets = intArrayOf(0, 5, 0, 5, 0))
     val EG = Method("Égypte", 19.5, 17.5)
