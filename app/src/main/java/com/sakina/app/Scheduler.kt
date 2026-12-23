@@ -60,6 +60,8 @@ object Scheduler {
             if (Store.on(c, "fasteve", true) && !haid) { val tm = (day.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, 1) }
                 if (Enc.fastReason(tm) != null) list += Ev(PrayerTimes.toMillis(day, maxOf(t[5] + 0.5, 20.75)), "fastEve", tm.get(Calendar.DAY_OF_YEAR))
                 if (Enc.isRamadan(day)) list += Ev(PrayerTimes.toMillis(day, t[0]) - 45 * 60000, "suhoor", day.get(Calendar.DAY_OF_YEAR)) }
+            // 5.10 : muhasaba du soir (bilan privé), après l'Isha
+            if (Store.on(c, "muh", true)) list += Ev(PrayerTimes.toMillis(day, maxOf(t[5] + 0.75, 21.0)), "muh", day.get(Calendar.DAY_OF_YEAR))
             list += Ev(PrayerTimes.toMillis(day, 10.0), "dua", day.get(Calendar.DAY_OF_YEAR) * 2)
             list += Ev(PrayerTimes.toMillis(day, 21.5), "dua", day.get(Calendar.DAY_OF_YEAR) * 2 + 1)
         }
