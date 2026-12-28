@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     }
 
     override fun onCreate(b: Bundle?) {
+        runCatching { LocWatch.start(this) }
         runCatching { Store.migrate45(this); Store.migrate459(this); Store.migrate475(this); Store.migrate486(this); Store.migrate492(this) }
         super.onCreate(b)
         web = WebView(this)
@@ -143,7 +144,7 @@ class MainActivity : Activity() {
     }
     override fun onRequestPermissionsResult(r: Int, p: Array<out String>, g: IntArray) { Scheduler.scheduleNext(this)
         if (r == 51 && g.isNotEmpty() && g[0] == PackageManager.PERMISSION_GRANTED && Build.VERSION.SDK_INT >= 29) requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 52)
-        if (r == 51 || r == 52) { web.evaluateJavascript("window.onMqGps&&onMqGps();window.onBgLoc&&onBgLoc()", null); freshLocation() }
+        if (r == 51 || r == 52) { web.evaluateJavascript("window.onMqGps&&onMqGps();window.onBgLoc&&onBgLoc()", null); freshLocation(); runCatching { LocWatch.start(this) } }
         if (r == 53) Thread { val ok = CalSync.sync(this); runOnUiThread { web.evaluateJavascript("window.onCalSync&&onCalSync($ok)", null) } }.start() }
 
     /** Choisir le son de l'adhan (un fichier adhan téléchargé ou une sonnerie du téléphone). */

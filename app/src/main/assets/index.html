@@ -1506,7 +1506,7 @@ $('#sAsr').addEventListener('change',e=>{S.asr=+e.target.value;store.set('asr',S
 ['cLat','cLng','cTz'].forEach(id=>$('#'+id).addEventListener('change',e=>{const k={cLat:'lat',cLng:'lng',cTz:'tz'}[id],v=parseFloat(e.target.value);if(!isNaN(v)){S.cust[k]=v;store.set('cust',S.cust);header();renderPray();renderQibla()}}));
 $('#offs').addEventListener('change',e=>{const i=e.target.dataset.off;if(i==null)return;S.offs[+i]=Math.max(-30,Math.min(30,parseInt(e.target.value)||0));store.set('offs',S.offs);renderPray();try{syncCalc()}catch(err){}});
 
-androidPlace();try{$('#verTxt').textContent=AND?'Android 5.10':(window.sakinaDesktop?'Ordinateur 5.0.1':'Web')}catch(e){}if(AND){$('#andCard').classList.remove('hidden');$('#icsCard').classList.add('hidden')}else if(!window.claude){$('#icsCard').classList.add('hidden')}
+androidPlace();try{$('#verTxt').textContent=AND?'Android 5.11':(window.sakinaDesktop?'Ordinateur 5.0.1':'Web')}catch(e){}if(AND){$('#andCard').classList.remove('hidden');$('#icsCard').classList.add('hidden')}else if(!window.claude){$('#icsCard').classList.add('hidden')}
 setInterval(()=>{if(!$('#app').classList.contains('hidden')){renderPray();ramLine();if(new Date().getSeconds()===0)autoTime();if(TB.day!==todayKey()){TB.day=todayKey();TB.tot=0;renderTasbih()}}},1000);
 function qfList(){return store.get('qfast',[]).filter(x=>x&&typeof x.d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.d))}
 function renderQF(){const l=CL(),ls=qfList(),left=ls.filter(x=>!x.ok).length;
@@ -2325,7 +2325,7 @@ function nflRows(){const T=$('#times');if(!T||T.dataset.nfr==='1')return;const r
  rows[4].after(mk('rMaghrib',L().nfR4,t[4],'الترمذي 415، 431'));
  rows[2].after(mk('rDhuhr',L().nfR3,t[2],'الترمذي 415، 427 · أبو داود 1269'))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nflrow]');if(!b)return;e.preventDefault();e.stopPropagation();const all2=store.get('nfl',{}),k=todayKey(),o=all2[k]||{},id=b.dataset.nflrow;o[id]=o[id]?0:1;all2[k]=o;store.set('nfl',all2);b.classList.toggle('on',!!o[id]);b.textContent=o[id]?'✓':'·';try{renderNfl()}catch(err){}},true);
-(function(){const T=$('#times');if(!T)return;new MutationObserver(()=>{if(!T.querySelector('.nfr')){T.dataset.nfr='';nflRows()}}).observe(T,{childList:true});setTimeout(nflRows,500)})();
+(function(){const T=$('#times');if(!T)return;new MutationObserver(()=>{if(window.__nfrMv)return;if(!T.querySelector('.nfr')){T.dataset.nfr='';nflRows()}}).observe(T,{childList:true});setTimeout(nflRows,500)})();
 
 
 /* ===== 📔 مذكرات رمضان (original texts, authentic sources) ===== */
@@ -2923,6 +2923,10 @@ setTimeout(()=>{f510Mount();qfSync();if(location.hash==='#muh')goX('muh');try{AN
 
 /* les fonctions remplacées dans ce bloc doivent aussi l'être pour le reste de la page (Android, autres scripts) */
 try{window.goX=goX;window.hushAllSound=hushAllSound;window.renderStat=renderStat;window.all=all;window.hdAuto=hdAuto;window.hdCloseAs=hdCloseAs}catch(e){}
+
+/* 5.11 : « الصلاة » = les 5 prières obligatoires seulement ; toutes les prières surérogatoires vont dans « السنن » */
+try{HG.p=HG.p.filter(x=>x!=='nflC');HG.s=['nflC',...HG.s.filter(x=>x!=='nflC')]}catch(e){}
+try{const st=document.createElement('style');st.textContent='#times>.nfr{display:none!important}';document.head.appendChild(st)}catch(e){}
 
 }
 </script>
